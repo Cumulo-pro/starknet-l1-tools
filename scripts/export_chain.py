@@ -1,0 +1,169 @@
+"""Exports a Starknet L1 devnet's chain from a node's JSON-RPC API and writes a summary.
+
+    python3 export_chain.py <api url> <out dir> <upstream commit> <block interval> <duration> <samples>
+
+Writes, in <out dir>:
+  network.json   the answer of spq_getNetwork
+  blocks.json    every block of the main chain from 1 to the tip, without transaction bodies
+  summary.json   chain figures, block intervals, reorgs, mining and payments, per process
+
+Only the standard library is used. The API is read with batches of up to 50 calls, its limit.
+"""
+
+import json
+import statistics
+import sys
+import time
+import urllib.request
+
+BATCH = 50
+
+
+def call(url: str, payload):
+    request = urllib.request.Request(
+        url, data=json.dumps(payload).encode(), headers={"Content-Type": "application/json"}
+    )
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    with opener.open(request, timeout=30) as response:
+        return json.loads(response.read())
+
+
+def rpc(url: str, method: str, params=None):
+    payload = {"jsonrpc": "2.0", "id": 1, "method": method}
+    if params is not None:
+        payload["params"] = params
+    answer = call(url, payload)
+    if "error" in answer:
+        raise RuntimeError(f"{method}: {answer['error']}")
+    return answer["result"]
+
+
+def fetch_blocks(url: str, tip: int):
+    blocks = []
+    for start in range(1, tip + 1, BATCH):
+        heights = range(start, min(start + BATCH, tip + 1))
+        batch = [
+            {"jsonrpc": "2.0", "id": h, "method": "spq_getBlock", "params": {"block_id": h}}
+            for h in heights
+        ]
+        for answer in sorted(call(url, batch), key=lambda a: a["id"]):
+            block = answer.get("result")
+            if block is None:
+                continue
+            block["tx_count"] = len(block.pop("tx_hashes", []) or [])
+            block.pop("transactions", None)
+            blocks.append(block)
+    return blocks
+
+
+def last_samples(path: str):
+    """The last sample of each process."""
+    last = {}
+    with open(path) as samples:
+        for line in samples:
+            sample = json.loads(line)
+            last[sample["process"]] = sample
+    return last
+
+
+def metric(sample, name, default=0):
+    return sample["metrics"].get(name, default) if sample else default
+
+
+def main() -> None:
+    url, out_dir, commit = sys.argv[1], sys.argv[2], sys.argv[3]
+    interval, duration, samples_path = int(sys.argv[4]), int(sys.argv[5]), sys.argv[6]
+
+    network = rpc(url, "spq_getNetwork")
+    tip = rpc(url, "spq_getTip")
+    blocks = fetch_blocks(url, tip["height"])
+
+    timestamps = [b["timestamp"] for b in blocks]
+    gaps = [b - a for a, b in zip(timestamps, timestamps[1:])]
+    by_producer = {}
+    for block in blocks:
+        by_producer[block["reward_address"]] = by_producer.get(block["reward_address"], 0) + 1
+
+    last = last_samples(samples_path)
+    processes = {}
+    for name, sample in sorted(last.items()):
+        processes[name] = {
+            "height": metric(sample, "spq_chain_height"),
+            "tip_hash_prefix": metric(sample, "spq_chain_tip_hash_prefix"),
+            "peers": metric(sample, "spq_peers"),
+            "reorgs": metric(sample, "spq_chain_reorgs_total"),
+            "blocks_dropped": metric(sample, "spq_chain_blocks_dropped_total"),
+            "reorg_max_depth": metric(sample, "spq_chain_reorg_max_depth"),
+            "own_blocks": metric(sample, "spq_chain_own_blocks"),
+            "invalid_signatures": metric(sample, "spq_signatures_invalid_total"),
+            "invalid_blocks": sum(
+                v for k, v in sample["metrics"].items() if k.startswith("spq_blocks_invalid_total")
+            ),
+        }
+    miner = last.get("miner")
+    wallet = last.get("wallet")
+    seals = metric(miner, "spq_miner_seals_sent_total")
+    stale = metric(miner, "spq_miner_seals_stale_total")
+
+    summary = {
+        "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "upstream_commit": commit,
+        "run": {"duration_secs": duration, "block_interval_target_secs": interval},
+        "network": {
+            "network_id": network.get("network_id"),
+            "scheme": network.get("scheme"),
+            "genesis_hash": network.get("genesis_hash"),
+        },
+        "chain": {
+            "height": tip["height"],
+            "tip_hash": tip["hash"],
+            "blocks_exported": len(blocks),
+            "transactions": sum(b["tx_count"] for b in blocks),
+            "blocks_with_txs": sum(1 for b in blocks if b["tx_count"]),
+            "blocks_by_reward_address": by_producer,
+        },
+        "block_interval_secs": {
+            "mean": round(statistics.mean(gaps), 2) if gaps else None,
+            "median": statistics.median(gaps) if gaps else None,
+            "p95": sorted(gaps)[int(len(gaps) * 0.95)] if gaps else None,
+            "max": max(gaps) if gaps else None,
+        },
+        "mining": {
+            "seals_sent": seals,
+            "seals_stale": stale,
+            "stale_rate": round(stale / (seals + stale), 4) if (seals + stale) else 0,
+            "hashes": metric(miner, "spq_miner_hashes_total"),
+            "difficulty_hashes": metric(last.get("producer-0"), "spq_difficulty_hashes"),
+        },
+        "payments": {
+            "sent": metric(wallet, "spq_wallet_txs_sent_total"),
+            "confirmed_now": metric(wallet, "spq_wallet_txs_confirmed"),
+            "mean_inclusion_secs": round(
+                metric(wallet, "spq_wallet_inclusion_seconds_sum")
+                / metric(wallet, "spq_wallet_inclusion_seconds_count", 1),
+                2,
+            ),
+        },
+        "processes": processes,
+        # Samples are not taken at one instant, so only processes at the highest height are compared.
+        "processes_at_top_agree": len(
+            {
+                p["tip_hash_prefix"]
+                for p in processes.values()
+                if p["height"] == max(q["height"] for q in processes.values())
+            }
+        )
+        == 1,
+    }
+
+    with open(f"{out_dir}/network.json", "w") as f:
+        json.dump(network, f, indent=1)
+    with open(f"{out_dir}/blocks.json", "w") as f:
+        json.dump(blocks, f, separators=(",", ":"))
+    with open(f"{out_dir}/summary.json", "w") as f:
+        json.dump(summary, f, indent=1)
+    print(json.dumps(summary["chain"]), flush=True)
+
+
+if __name__ == "__main__":
+    main()
