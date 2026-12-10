@@ -139,7 +139,14 @@ scripts/publish_compat.py               badge and history files
 scripts/index_snapshots.py              index of daily summaries
 docs/                                   security model and data format
 assets/                                 banner and social preview
+LICENSE                                 Apache License 2.0
 ```
+
+---
+
+## 📄 License
+
+[Apache License 2.0](LICENSE), the same license as [starkware-libs/starknet-l1](https://github.com/starkware-libs/starknet-l1).
 
 ---
 
