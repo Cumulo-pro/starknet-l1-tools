@@ -1,0 +1,8 @@
+out/
+*.log
+__pycache__/
+*.hex
+*.pem
+*.key
+keys/
+.env
