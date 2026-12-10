@@ -1,0 +1,60 @@
+  Downloaded hmac v0.13.0
+  Downloaded getrandom v0.2.17
+  Downloaded object v0.39.1
+  Downloaded regex-syntax v0.8.11
+  Downloaded redb v4.5.0
+  Downloaded const_format v0.2.37
+  Downloaded regex-automata v0.4.18
+  Downloaded jiff v0.2.46
+  Downloaded funty v2.0.0
+  Downloaded jiff v1.1.0
+  Downloaded constant_time_eq v0.6.2
+  Downloaded crossbeam-utils v0.8.23
+  Downloaded env_logger v0.11.12
+  Downloaded libc v0.2.191
+  Downloaded enum-ordinalize-derive v4.4.2
+  Downloaded cpufeatures v0.2.17
+  Downloaded crunchy v0.2.4
+  Downloaded crypto-common v0.2.2
+  Downloaded httpdate v1.0.3
+  Downloaded core_detect v1.0.0
+  Downloaded futures-sink v0.3.34
+  Downloaded impl-codec v0.6.0
+  Downloaded crypto-common v0.1.7
+  Downloaded errno v0.3.14
+  Downloaded futures-core v0.3.34
+  Downloaded hashbrown v0.17.1
+  Downloaded http-body v1.1.0
+  Downloaded derivative v2.2.0
+  Downloaded generic-array v0.14.7
+  Downloaded fastrlp v0.3.1
+  Downloaded httparse v1.10.1
+  Downloaded impl-trait-for-tuples v0.2.3
+  Downloaded cmov v0.5.4
+  Downloaded digest v0.11.3
+  Downloaded futures-util v0.3.34
+  Downloaded hybrid-array v0.4.15
+  Downloaded educe v0.5.11
+  Downloaded http-body-util v0.1.5
+  Downloaded ctutils v0.4.8
+  Downloaded getrandom v0.3.4
+  Downloaded const-oid v0.10.2
+  Downloaded iana-time-zone v0.1.65
+  Downloaded futures v0.3.34
+  Downloaded indexmap v1.9.3
+  Downloaded crypto-bigint v0.5.5
+  Downloaded indexmap v2.14.2
+  Downloaded hyper-util v0.1.21
+  Downloaded itertools v0.10.5
+  Downloaded itertools v0.12.1
+  Downloaded cc v1.12.0
+  Downloaded hyper v1.13.0
+    Finished `release` profile [optimized] target(s) in 1m 52s
+ok    every process answers on its metrics endpoint (producer-0=0 producer-1=0 wallet=0 miner=0 )
+ok    the chain reaches height 10 on every process (producer-0 height=10 producer-1 height=10 wallet height=10 miner height=10 )
+ok    the second producer's API passes its health check and names the tip (health check: HTTP 200; spq_getTip: {"jsonrpc":"2.0","id":1,"result":{"hash":"0xc4f8787c49f6f38178d8c15608d422a3ec95f277bb6f811f4c6c3c415c8bfa47","height":10,"timestamp":1796923356,"next_base_price":"1"}})
+ok    the miner sealed the chain's blocks and the producers hashed nothing (miner seals sent=10 hashes=106832575, producer-0 hashes=0)
+ok    the wallet's payments are included in blocks (wallet sent=47 confirmed=44)
+ok    both producers are on the same tip (producer-0 height=10 tip=216571452344822, producer-1 height=10 tip=216571452344822)
+ok    no signature or block was judged invalid (invalid signatures and blocks on the four processes: 0)
+PASS
