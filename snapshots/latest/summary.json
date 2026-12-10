@@ -1,0 +1,101 @@
+{
+ "generated_at": "2026-12-10T18:20:56Z",
+ "upstream_commit": "3de81e730c7a78e5ec18a605cc8b45ff1ed952b2",
+ "run": {
+  "duration_secs": 3600,
+  "block_interval_target_secs": 10
+ },
+ "network": {
+  "network_id": 4242,
+  "scheme": "SLH-BLAKE2s-128s",
+  "genesis_hash": "0xb0b32fddbdd838177c009742d01ad1b53781351c279dcab5a5f62b6c49e99a60"
+ },
+ "chain": {
+  "height": 378,
+  "tip_hash": "0x6b4c0cebae41e32f548150aff378950c7596aa1f7545cae1856bb2907a9ad7fd",
+  "blocks_exported": 378,
+  "transactions": 1787,
+  "blocks_with_txs": 354,
+  "blocks_by_reward_address": {
+   "0x0000000000000000000000000000000000000000000000000000000000000001": 138,
+   "0x0000000000000000000000000000000000000000000000000000000000000002": 100,
+   "0x0000000000000000000000000000000000000000000000000000000000000003": 140
+  }
+ },
+ "block_interval_secs": {
+  "mean": 9.45,
+  "median": 7,
+  "p95": 25,
+  "max": 53
+ },
+ "mining": {
+  "seals_sent": 378,
+  "seals_stale": 0,
+  "stale_rate": 0.0,
+  "hashes": 19573720460,
+  "difficulty_hashes": 49776633
+ },
+ "payments": {
+  "sent": 1794,
+  "confirmed_now": 1787,
+  "mean_inclusion_secs": 9.52
+ },
+ "processes": {
+  "miner": {
+   "height": 378,
+   "tip_hash_prefix": 117974378458689,
+   "peers": 3,
+   "reorgs": 0,
+   "blocks_dropped": 0,
+   "reorg_max_depth": 0,
+   "own_blocks": 0,
+   "invalid_signatures": 0,
+   "invalid_blocks": 0
+  },
+  "producer-0": {
+   "height": 378,
+   "tip_hash_prefix": 117974378458689,
+   "peers": 3,
+   "reorgs": 0,
+   "blocks_dropped": 0,
+   "reorg_max_depth": 0,
+   "own_blocks": 138,
+   "invalid_signatures": 0,
+   "invalid_blocks": 0
+  },
+  "producer-1": {
+   "height": 378,
+   "tip_hash_prefix": 117974378458689,
+   "peers": 3,
+   "reorgs": 0,
+   "blocks_dropped": 0,
+   "reorg_max_depth": 0,
+   "own_blocks": 100,
+   "invalid_signatures": 0,
+   "invalid_blocks": 0
+  },
+  "producer-2": {
+   "height": 378,
+   "tip_hash_prefix": 117974378458689,
+   "peers": 2,
+   "reorgs": 0,
+   "blocks_dropped": 0,
+   "reorg_max_depth": 0,
+   "own_blocks": 140,
+   "invalid_signatures": 0,
+   "invalid_blocks": 0
+  },
+  "wallet": {
+   "height": 378,
+   "tip_hash_prefix": 117974378458689,
+   "peers": 1,
+   "reorgs": 0,
+   "blocks_dropped": 0,
+   "reorg_max_depth": 0,
+   "own_blocks": 0,
+   "invalid_signatures": 0,
+   "invalid_blocks": 0
+  }
+ },
+ "processes_at_top_agree": true
+}

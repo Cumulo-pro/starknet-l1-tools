@@ -1,0 +1,11 @@
+{
+ "api_version": "0.1.0",
+ "network_id": 4242,
+ "genesis_hash": "0xb0b32fddbdd838177c009742d01ad1b53781351c279dcab5a5f62b6c49e99a60",
+ "scheme": "SLH-BLAKE2s-128s",
+ "tx_format": "transfer",
+ "block_interval_secs": 10,
+ "max_future_timestamp_secs": 60,
+ "funded_accounts": 256,
+ "node_commit": null
+}
