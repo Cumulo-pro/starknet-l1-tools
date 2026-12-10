@@ -1,0 +1,134 @@
+# Compatibility check: builds the newest commit of starkware-libs/starknet-l1 and runs its own
+# end-to-end smoke test (scripts/verify-devnet.sh). The result feeds the README badge.
+#
+# Security model (docs/SECURITY-MODEL.md):
+# - The job that runs upstream code can only read this repository and gets no secrets.
+# - A separate job, which runs no upstream code, is the only one allowed to write, and only to
+#   the `data` branch.
+name: compat
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Check even if this upstream commit was already checked"
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: compat
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    outputs:
+      skip: ${{ steps.upstream.outputs.skip }}
+      commit: ${{ steps.upstream.outputs.commit }}
+    steps:
+      - name: Resolve the upstream commit
+        id: upstream
+        env:
+          FORCE: ${{ inputs.force }}
+          REPO: ${{ github.repository }}
+        run: |
+          commit=$(git ls-remote https://github.com/starkware-libs/starknet-l1 refs/heads/main | cut -f1)
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+          last=$(curl -fsS "https://raw.githubusercontent.com/$REPO/data/status/compat-latest.json" \
+            | python3 -c 'import json,sys; print(json.load(sys.stdin)["commit"])' 2>/dev/null || true)
+          if [ "$commit" = "$last" ] && [ "$FORCE" != "true" ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "Upstream $commit already checked."
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check out upstream
+        if: steps.upstream.outputs.skip == 'false'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: starkware-libs/starknet-l1
+          ref: ${{ steps.upstream.outputs.commit }}
+          path: upstream
+          persist-credentials: false
+
+      - name: Cache cargo
+        if: steps.upstream.outputs.skip == 'false'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            upstream/target
+          key: cargo-${{ hashFiles('upstream/Cargo.lock', 'upstream/rust-toolchain.toml') }}
+          restore-keys: cargo-
+
+      - name: Build and run verify-devnet.sh
+        if: steps.upstream.outputs.skip == 'false'
+        env:
+          COMMIT: ${{ steps.upstream.outputs.commit }}
+        run: |
+          mkdir -p result
+          start=$SECONDS
+          set +e
+          upstream/scripts/verify-devnet.sh 2>&1 | grep -v '^ *Compiling ' | tee result/verify.log
+          code=${PIPESTATUS[0]}
+          set -e
+          python3 - "$COMMIT" "$code" "$((SECONDS - start))" > result/status.json <<'EOF'
+          import json, sys, time
+          commit, code, secs = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
+          print(json.dumps({
+              "commit": commit,
+              "short": commit[:7],
+              "result": "pass" if code == 0 else "fail",
+              "exit_code": code,
+              "seconds": secs,
+              "checked_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+          }))
+          EOF
+          cat result/status.json
+
+      - name: Upload the result
+        if: steps.upstream.outputs.skip == 'false'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: compat-result
+          path: result/
+          retention-days: 30
+
+  publish:
+    needs: check
+    if: needs.check.outputs.skip == 'false'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    concurrency:
+      group: data-branch
+      cancel-in-progress: false
+    steps:
+      - name: Check out this repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Download the result
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: compat-result
+          path: ${{ runner.temp }}/in
+
+      - name: Publish to the data branch
+        run: bash scripts/publish_data.sh compat "$RUNNER_TEMP/in"
+
+      - name: Fail the run if the check failed
+        run: |
+          result=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["result"])' "$RUNNER_TEMP/in/status.json")
+          test "$result" = pass
