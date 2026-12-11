@@ -1083,7 +1083,7 @@
       "type": "prometheus",
       "uid": "${datasource}"
      },
-     "expr": "max by (le) (increase(spq_block_interval_seconds_bucket{job=~\"$job\",instance=~\"$instance\"}[$__range]))",
+     "expr": "round(max by (le) (increase(spq_block_interval_seconds_bucket{job=~\"$job\",instance=~\"$instance\"}[$__range])))",
      "legendFormat": "≤ {{le}} s",
      "refId": "A",
      "range": false,
@@ -1116,7 +1116,7 @@
     "displayMode": "basic",
     "showUnfilled": true,
     "valueMode": "text",
-    "namePlacement": "left",
+    "namePlacement": "top",
     "sizing": "auto",
     "reduceOptions": {
      "calcs": [
@@ -1244,7 +1244,7 @@
     "displayMode": "basic",
     "showUnfilled": true,
     "valueMode": "text",
-    "namePlacement": "left",
+    "namePlacement": "top",
     "sizing": "auto",
     "reduceOptions": {
      "calcs": [
@@ -1332,7 +1332,7 @@
   {
    "type": "timeseries",
    "title": "Gas and base price at the tip",
-   "description": "Gas used by the tip block and the base price it set.",
+   "description": "Gas used by the tip block (left axis) and the base price it set (right axis).",
    "targets": [
     {
      "datasource": {
@@ -1378,7 +1378,24 @@
       "barAlignment": 0
      }
     },
-    "overrides": []
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "base price"
+      },
+      "properties": [
+       {
+        "id": "custom.axisPlacement",
+        "value": "right"
+       },
+       {
+        "id": "min",
+        "value": 0
+       }
+      ]
+     }
+    ]
    },
    "options": {
     "legend": {
@@ -2499,7 +2516,7 @@
       "type": "prometheus",
       "uid": "${datasource}"
      },
-     "expr": "spq_chain_height{job=~\"$job\",instance=~\"$instance\"}",
+     "expr": "spq_chain_height{job=~\"$job\",instance=~\"$instance\"} * 1",
      "legendFormat": "",
      "refId": "B",
      "range": false,
@@ -2511,7 +2528,7 @@
       "type": "prometheus",
       "uid": "${datasource}"
      },
-     "expr": "spq_peers{job=~\"$job\",instance=~\"$instance\"}",
+     "expr": "spq_peers{job=~\"$job\",instance=~\"$instance\"} * 1",
      "legendFormat": "",
      "refId": "C",
      "range": false,
@@ -2537,7 +2554,20 @@
       "align": "auto"
      }
     },
-    "overrides": []
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "uptime"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "dtdurations"
+       }
+      ]
+     }
+    ]
    },
    "options": {
     "showHeader": true,
@@ -2557,12 +2587,13 @@
       "excludeByName": {
        "Time": true,
        "__name__": true,
-       "Value #A": true
+       "Value #A": true,
+       "process": true
       },
       "renameByName": {
        "Value #B": "height",
        "Value #C": "peers",
-       "Value #D": "uptime (s)"
+       "Value #D": "uptime"
       }
      }
     }

@@ -101,17 +101,17 @@ def bars(title, expr, legend, x, w=12, h=8, unit="none", desc=""):
                                      "thresholds": {"mode": "absolute", "steps": [{"color": ORANGE, "value": None}]}},
                         "overrides": []},
         "options": {"orientation": "horizontal", "displayMode": "basic", "showUnfilled": True,
-                    "valueMode": "text", "namePlacement": "left", "sizing": "auto",
+                    "valueMode": "text", "namePlacement": "top", "sizing": "auto",
                     "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": False}},
     }
     return place(p, x, w, h)
 
 
-def table(title, targets, x, w=24, h=7, desc="", rename=None, hide=()):
+def table(title, targets, x, w=24, h=7, desc="", rename=None, hide=(), overrides=None):
     exclude = {k: True for k in ("Time", "__name__", *hide)}
     p = {
         "type": "table", "title": title, "description": desc, "targets": targets,
-        "fieldConfig": {"defaults": {"custom": {"align": "auto"}}, "overrides": []},
+        "fieldConfig": {"defaults": {"custom": {"align": "auto"}}, "overrides": overrides or []},
         "options": {"showHeader": True, "cellHeight": "sm", "footer": {"show": False}},
         "transformations": [
             {"id": "merge", "options": {}},
@@ -172,7 +172,7 @@ series("Block interval quantiles", [
 ], 12, w=12, unit="s", fill=0, desc="Median and 95th percentile of the time between blocks over 15 minutes, against the target.")
 advance(8)
 bars("Block interval distribution (time range)",
-     f"max by (le) (increase(spq_block_interval_seconds_bucket{{{S}}}[$__range]))", "≤ {{le}} s", 0, w=8, h=9,
+     f"round(max by (le) (increase(spq_block_interval_seconds_bucket{{{S}}}[$__range])))", "≤ {{le}} s", 0, w=8, h=9,
      desc="Blocks whose interval was at most each bound, cumulative, over the time range. Proof of work spreads intervals widely around the target.")
 series("Blocks per minute", [target(f"max(rate(spq_chain_blocks_connected_total{{{S}}}[5m])) * 60", "blocks/min")], 8, w=8, h=9,
        desc="Blocks joining the main chain, per minute, over 5 minutes.")
@@ -184,7 +184,10 @@ series("Difficulty", [target(f"max(spq_difficulty_hashes{{{S}}})", "expected has
 series("Gas and base price at the tip", [
     target(f"max(spq_chain_tip_gas{{{S}}})", "gas", "A"),
     target(f"max(spq_chain_tip_base_price{{{S}}})", "base price", "B"),
-], 12, w=12, h=7, unit="short", fill=0, desc="Gas used by the tip block and the base price it set.")
+], 12, w=12, h=7, unit="short", fill=0, desc="Gas used by the tip block (left axis) and the base price it set (right axis).")
+panels[-1]["fieldConfig"]["overrides"] = [{"matcher": {"id": "byName", "options": "base price"},
+                                           "properties": [{"id": "custom.axisPlacement", "value": "right"},
+                                                          {"id": "min", "value": 0}]}]
 advance(7)
 
 # ---------------------------------------------------------------- Mining and forks
@@ -253,11 +256,13 @@ advance(7)
 row("Processes")
 table("Processes", [
     target(f"spq_info{{{S}}}", "", "A", fmt="table", instant=True),
-    target(f"spq_chain_height{{{S}}}", "", "B", fmt="table", instant=True),
-    target(f"spq_peers{{{S}}}", "", "C", fmt="table", instant=True),
+    target(f"spq_chain_height{{{S}}} * 1", "", "B", fmt="table", instant=True),
+    target(f"spq_peers{{{S}}} * 1", "", "C", fmt="table", instant=True),
     target(f"time() - spq_process_start_time_seconds{{{S}}}", "", "D", fmt="table", instant=True),
 ], 0, w=24, h=7, desc="Every selected process: its role, network, signature scheme, height, peers and uptime.",
-    rename={"Value #B": "height", "Value #C": "peers", "Value #D": "uptime (s)"}, hide=("Value #A",))
+    rename={"Value #B": "height", "Value #C": "peers", "Value #D": "uptime"}, hide=("Value #A", "process"),
+    overrides=[{"matcher": {"id": "byName", "options": "uptime"},
+                "properties": [{"id": "unit", "value": "dtdurations"}]}])
 advance(7)
 
 dashboard = {
