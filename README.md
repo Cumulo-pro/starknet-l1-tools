@@ -2,16 +2,17 @@
 
 <img src="assets/banner.png" alt="starknet-l1-tools: open tooling for Starknet L1 operators, by Cumulo" width="100%">
 
-![Version](https://img.shields.io/badge/version-0.1-FFA500?labelColor=321A0C)
+![Version](https://img.shields.io/badge/version-0.3-FFA500?labelColor=321A0C)
 ![Upstream](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FCumulo-pro%2Fstarknet-l1-tools%2Fdata%2Fstatus%2Fcompat.json)
+![Grafana](https://img.shields.io/badge/Grafana-13.4-606C37?labelColor=321A0C)
 ![Runs on](https://img.shields.io/badge/runs%20on-GitHub%20Actions-606C37?labelColor=321A0C)
 ![Data](https://img.shields.io/badge/data-JSON%2C%20daily-A86A24?labelColor=321A0C)
 
-**[Latest data](https://github.com/Cumulo-pro/starknet-l1-tools/tree/data)** &nbsp;·&nbsp; **[Security model](docs/SECURITY-MODEL.md)** &nbsp;·&nbsp; **[Data format](docs/DATA-FORMAT.md)** &nbsp;·&nbsp; **[Revision history](#-revision-history)**
+**[Grafana dashboard](docs/GRAFANA.md)** &nbsp;·&nbsp; **[Explorer data](docs/EXPLORER-DATA.md)** &nbsp;·&nbsp; **[Latest data](https://github.com/Cumulo-pro/starknet-l1-tools/tree/data)** &nbsp;·&nbsp; **[Security model](docs/SECURITY-MODEL.md)** &nbsp;·&nbsp; **[Data format](docs/DATA-FORMAT.md)** &nbsp;·&nbsp; **[Revision history](#-revision-history)**
 
 </div>
 
-starknet-l1-tools is Cumulo's open tooling for [Starknet L1](https://github.com/starkware-libs/starknet-l1), the post-quantum base layer for STRK that StarkWare is building. It checks every new upstream commit with the project's own end-to-end test, runs a small development network every day and publishes what happened as JSON that anyone can read, chart or verify.
+starknet-l1-tools is Cumulo's open tooling for [Starknet L1](https://github.com/starkware-libs/starknet-l1), the post-quantum base layer for STRK that StarkWare is building. It checks every new upstream commit with the project's own end-to-end test, runs a small development network every day and publishes what happened as JSON that anyone can read, chart or verify. It also ships a Grafana dashboard for Starknet L1 nodes, tested against a live devnet, and the data behind Cumulo's Starknet L1 explorer.
 
 ---
 
@@ -21,9 +22,36 @@ What changes in each version, newest first.
 
 | Version | Date | In short |
 |---|---|---|
-| **0.1** (current) | 10 December 2026 | Upstream compatibility check and daily devnet snapshot |
+| **0.3** (current) | 11 December 2026 | Explorer data: blocks, transactions, accounts, reorgs and network health from every daily run |
+| 0.2 | 11 December 2026 | Grafana dashboard for Starknet L1 nodes, tested on a live devnet every week |
+| 0.1 | 10 December 2026 | Upstream compatibility check and daily devnet snapshot |
 
 <details open>
+<summary><b>Version 0.3 (11 December 2026)</b></summary>
+
+**➕ Added**
+- Explorer data on the `data` branch, `explorer/`: blocks with their transactions, transaction and block-hash indexes, accounts with balance and history, reorgs, and network health. Format in [Explorer data](docs/EXPLORER-DATA.md).
+- Per-transaction gas and fees (burned and priority), computed with the node's gas schedule and checked against every block's gas.
+- [`tip_monitor.py`](scripts/tip_monitor.py): follows the tip during the run and records each reorg (fork height, old and new tip, orphaned and added blocks) and when each block reached the node.
+- [`tests/test_tip_monitor.py`](tests/test_tip_monitor.py): the monitor against a fake node that reorgs.
+
+</details>
+
+<details>
+<summary><b>Version 0.2 (11 December 2026)</b></summary>
+
+**➕ Added**
+- Grafana dashboard [`grafana/starknet-l1.json`](grafana/starknet-l1.json): 41 panels in six rows (overview, chain, mining and forks, transactions, peer-to-peer, processes) over the `spq_*` metrics, with data source, job and process variables and reorg annotations.
+- `dashboard-preview` workflow: runs the devnet with Prometheus and Grafana on the runner, checks that every panel query returns data and publishes screenshots to the `data` branch, on every dashboard change and every Monday.
+- Internal test mode for `dashboard-preview`: two miners or added latency to exercise the reorg and stale panels. Its results are not published.
+- `MINERS` setting for `scripts/devnet-snapshot.sh` (1 or 2).
+
+**🔼 Improved**
+- The snapshot summary counts every miner and records how many ran.
+
+</details>
+
+<details>
 <summary><b>Version 0.1 (10 December 2026)</b></summary>
 
 First release.
@@ -34,6 +62,21 @@ First release.
 - Hardened workflows: read-only jobs for upstream code, no secrets, actions pinned by commit, a separate publish job.
 
 </details>
+
+---
+
+## 📊 Dashboard
+
+<a href="docs/GRAFANA.md">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Cumulo-pro/starknet-l1-tools/data/dashboard/starknet-l1-dark.png">
+  <img src="https://raw.githubusercontent.com/Cumulo-pro/starknet-l1-tools/data/dashboard/starknet-l1-light.png" alt="Grafana dashboard for Starknet L1 nodes, on a live devnet" width="100%">
+</picture>
+</a>
+
+<sub>Grafana dashboard on a devnet of three producers, one miner and one wallet, from the latest <a href=".github/workflows/dashboard-preview.yml">dashboard-preview</a> run (date and upstream commit in <a href="https://github.com/Cumulo-pro/starknet-l1-tools/blob/data/dashboard/run.json">run.json</a>). Whole dashboard: <a href="https://raw.githubusercontent.com/Cumulo-pro/starknet-l1-tools/data/dashboard/starknet-l1-full-light.png">light</a>, <a href="https://raw.githubusercontent.com/Cumulo-pro/starknet-l1-tools/data/dashboard/starknet-l1-full-dark.png">dark</a>.</sub>
+
+Import [`grafana/starknet-l1.json`](grafana/starknet-l1.json) into your Grafana and point it at the Prometheus that scrapes your nodes. See [Grafana dashboard](docs/GRAFANA.md).
 
 ---
 
@@ -51,6 +94,9 @@ Starknet L1 has a public repository but, at the time of writing, no public tooli
 | Devnet snapshot | Runs a small network for an hour and exports it | [`devnet-snapshot.yml`](.github/workflows/devnet-snapshot.yml), [`devnet-snapshot.sh`](scripts/devnet-snapshot.sh) |
 | Metric sampling | Keeps the `spq_*` metrics that matter, every 30 seconds, per process | [`metrics_to_json.py`](scripts/metrics_to_json.py) |
 | Chain export | Reads every block from the JSON-RPC API and writes a summary | [`export_chain.py`](scripts/export_chain.py) |
+| Grafana dashboard | 41 panels over the `spq_*` metrics, built from a Python source | [`grafana/`](grafana/), [Grafana dashboard](docs/GRAFANA.md) |
+| Dashboard preview | Devnet, Prometheus and Grafana on the runner: query check and screenshots | [`dashboard-preview.yml`](.github/workflows/dashboard-preview.yml), [`check_queries.py`](grafana/check_queries.py), [`screenshot.py`](grafana/screenshot.py) |
+| Explorer data | Blocks, transactions, accounts, reorgs and health as static JSON for Cumulo's explorer | [`export_explorer.py`](scripts/export_explorer.py), [`tip_monitor.py`](scripts/tip_monitor.py), [Explorer data](docs/EXPLORER-DATA.md) |
 | Publishing | Writes results to the `data` branch, from a job that runs no upstream code | [`publish_data.sh`](scripts/publish_data.sh), [`publish_compat.py`](scripts/publish_compat.py), [`index_snapshots.py`](scripts/index_snapshots.py) |
 
 ---
@@ -76,21 +122,24 @@ Starknet L1 has a public repository but, at the time of writing, no public tooli
                        data branch: status/ and snapshots/
 ```
 
+`dashboard-preview` follows the same pattern: a read-only job runs the devnet with Prometheus and Grafana and takes the screenshots; a publish job puts them in `dashboard/`.
+
 Every process listens on `127.0.0.1` of a runner that GitHub creates for the job and deletes after it. Nothing runs on Cumulo's servers. See [Security model](docs/SECURITY-MODEL.md).
 
 ---
 
 ## 📈 Results
 
-Measured before publishing, on 10 December 2026, against upstream commit `3de81e7`, on a 2 vCPU machine (not yet on a GitHub runner):
+First runs on GitHub runners, 10 December 2026, upstream commit `3de81e7`:
 
 | Run | Result |
 |---|---|
-| `verify-devnet.sh` | PASS, 7 of 7 steps, about 30 s after the build |
-| Release build of `spq-devnet` | 5 min 17 s from a cold cache |
-| Snapshot, 150 s, 5 s target interval | 18 blocks, median interval 5 s, 113 of 115 payments included, 0 stale seals, 0 reorgs, every process on one tip, 0 invalid signatures or blocks |
+| `compat` | PASS, 7 of 7 steps; release build 1 min 52 s from a cold cache |
+| `devnet-snapshot`, 1 hour, 10 s target interval | 378 blocks; interval mean 9.45 s, median 7 s, p95 25 s, max 53 s; 1,787 of 1,794 payments included, mean inclusion 9.5 s; 0 stale seals, 0 reorgs; every process on one tip; 0 invalid signatures or blocks |
 
-The daily figures, from the runner, are in [`snapshots/index.json`](https://github.com/Cumulo-pro/starknet-l1-tools/blob/data/snapshots/index.json) on the `data` branch once the first run has published.
+With one miner, reorgs should not happen and stale seals are rare: they come from the miner finishing work on a candidate that another producer's block has just made outdated. A community 25-hour run on the same commit [reported about 0.2%](https://community.starknet.io/t/starknet-l1-code-is-now-public/116538/4), so zero in 378 blocks is consistent. The spread of intervals around the target is the proof of work at play: 44% of blocks came within 5 s and 17% took more than 15 s.
+
+The daily figures are in [`snapshots/index.json`](https://github.com/Cumulo-pro/starknet-l1-tools/blob/data/snapshots/index.json) on the `data` branch.
 
 ---
 
@@ -105,7 +154,13 @@ SPQ_BIN=$PWD/starknet-l1/target/release/spq-devnet DURATION_SECS=150 BLOCK_INTER
     scripts/devnet-snapshot.sh
 ```
 
-It ends with `PASS` and writes `out/summary.json`, `out/blocks.json`, `out/network.json` and `out/metrics-samples.jsonl`.
+It ends with `PASS` and writes `out/summary.json`, `out/blocks.json`, `out/network.json`, `out/metrics-samples.jsonl`, the tip monitor's `out/reorgs.jsonl` and `out/seen.jsonl`, and the explorer data in `out/explorer/`.
+
+The tip monitor's reorg detection has its own test, against a fake node:
+
+```bash
+python3 tests/test_tip_monitor.py
+```
 
 ---
 
@@ -115,12 +170,15 @@ It ends with `PASS` and writes `out/summary.json`, `out/blocks.json`, `out/netwo
 - **Upstream changes fast.** Starknet L1 is unaudited and in active development. A failing badge can mean an upstream change in a flag or a metric, not a bug.
 - **No prover.** Proving workers need about 28 cores each; a GitHub runner has 4.
 - **One sample every 30 seconds.** Short events between two samples show only in the counters.
+- **Dashboard previews come from that devnet.** With one miner, the reorg panels show zeros and the stale panels mostly zeros. They are exercised in internal tests, which are not published.
 
 ---
 
 ## 📚 Documentation
 
 **Current**
+- [Grafana dashboard](docs/GRAFANA.md): import, variables, rows and how it is tested.
+- [Explorer data](docs/EXPLORER-DATA.md): the files behind the explorer and how a page finds a block, a transaction or an account.
 - [Security model](docs/SECURITY-MODEL.md): what runs where, and what each job may do.
 - [Data format](docs/DATA-FORMAT.md): the files on the `data` branch.
 
@@ -131,13 +189,23 @@ It ends with `PASS` and writes `out/summary.json`, `out/blocks.json`, `out/netwo
 ```
 .github/workflows/compat.yml            compatibility check, every 6 hours
 .github/workflows/devnet-snapshot.yml   devnet snapshot, daily
+.github/workflows/dashboard-preview.yml dashboard check and screenshots, weekly and on change
+grafana/starknet-l1.json                the dashboard
+grafana/build_dashboard.py              its source
+grafana/check_queries.py                runs every panel query against Prometheus
+grafana/screenshot.py                   screenshots in light and dark
+grafana/prometheus-devnet.yml           Prometheus configuration for the devnet
+grafana/provisioning/                   Grafana provisioning for the preview
 scripts/devnet-snapshot.sh              runs the network and exports it
 scripts/metrics_to_json.py              Prometheus text to one JSON line
 scripts/export_chain.py                 blocks and summary from the JSON-RPC API
+scripts/export_explorer.py              explorer data from the JSON-RPC API
+scripts/tip_monitor.py                  reorgs and block arrival, during the run
 scripts/publish_data.sh                 writes results to the data branch
 scripts/publish_compat.py               badge and history files
 scripts/index_snapshots.py              index of daily summaries
-docs/                                   security model and data format
+tests/test_tip_monitor.py               reorg detection against a fake node
+docs/                                   dashboard, explorer data, security model and data format
 assets/                                 banner and social preview
 LICENSE                                 Apache License 2.0
 ```
