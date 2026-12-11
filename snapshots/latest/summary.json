@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-10T18:20:56Z",
+ "generated_at": "2026-12-11T17:02:53Z",
  "upstream_commit": "3de81e730c7a78e5ec18a605cc8b45ff1ed952b2",
  "run": {
   "duration_secs": 3600,
@@ -11,39 +11,40 @@
   "genesis_hash": "0xb0b32fddbdd838177c009742d01ad1b53781351c279dcab5a5f62b6c49e99a60"
  },
  "chain": {
-  "height": 378,
-  "tip_hash": "0x6b4c0cebae41e32f548150aff378950c7596aa1f7545cae1856bb2907a9ad7fd",
-  "blocks_exported": 378,
-  "transactions": 1787,
-  "blocks_with_txs": 354,
+  "height": 389,
+  "tip_hash": "0x07c7b58db8c478261cc0ae50e71402579c5b9dad3507447222e914cb1d1b627f",
+  "blocks_exported": 389,
+  "transactions": 1794,
+  "blocks_with_txs": 349,
   "blocks_by_reward_address": {
-   "0x0000000000000000000000000000000000000000000000000000000000000001": 138,
-   "0x0000000000000000000000000000000000000000000000000000000000000002": 100,
-   "0x0000000000000000000000000000000000000000000000000000000000000003": 140
+   "0x0000000000000000000000000000000000000000000000000000000000000002": 137,
+   "0x0000000000000000000000000000000000000000000000000000000000000003": 126,
+   "0x0000000000000000000000000000000000000000000000000000000000000001": 126
   }
  },
  "block_interval_secs": {
-  "mean": 9.45,
-  "median": 7,
-  "p95": 25,
-  "max": 53
+  "mean": 9.24,
+  "median": 6.0,
+  "p95": 30,
+  "max": 56
  },
  "mining": {
-  "seals_sent": 378,
+  "miners": 1,
+  "seals_sent": 389,
   "seals_stale": 0,
   "stale_rate": 0.0,
-  "hashes": 19573720460,
-  "difficulty_hashes": 49776633
+  "hashes": 25966475097,
+  "difficulty_hashes": 60491978
  },
  "payments": {
-  "sent": 1794,
-  "confirmed_now": 1787,
-  "mean_inclusion_secs": 9.52
+  "sent": 1798,
+  "confirmed_now": 1794,
+  "mean_inclusion_secs": 11.27
  },
  "processes": {
   "miner": {
-   "height": 378,
-   "tip_hash_prefix": 117974378458689,
+   "height": 389,
+   "tip_hash_prefix": 8554325850308,
    "peers": 3,
    "reorgs": 0,
    "blocks_dropped": 0,
@@ -53,41 +54,41 @@
    "invalid_blocks": 0
   },
   "producer-0": {
-   "height": 378,
-   "tip_hash_prefix": 117974378458689,
+   "height": 389,
+   "tip_hash_prefix": 8554325850308,
    "peers": 3,
    "reorgs": 0,
    "blocks_dropped": 0,
    "reorg_max_depth": 0,
-   "own_blocks": 138,
+   "own_blocks": 126,
    "invalid_signatures": 0,
    "invalid_blocks": 0
   },
   "producer-1": {
-   "height": 378,
-   "tip_hash_prefix": 117974378458689,
+   "height": 389,
+   "tip_hash_prefix": 8554325850308,
    "peers": 3,
    "reorgs": 0,
    "blocks_dropped": 0,
    "reorg_max_depth": 0,
-   "own_blocks": 100,
+   "own_blocks": 137,
    "invalid_signatures": 0,
    "invalid_blocks": 0
   },
   "producer-2": {
-   "height": 378,
-   "tip_hash_prefix": 117974378458689,
+   "height": 389,
+   "tip_hash_prefix": 8554325850308,
    "peers": 2,
    "reorgs": 0,
    "blocks_dropped": 0,
    "reorg_max_depth": 0,
-   "own_blocks": 140,
+   "own_blocks": 126,
    "invalid_signatures": 0,
    "invalid_blocks": 0
   },
   "wallet": {
-   "height": 378,
-   "tip_hash_prefix": 117974378458689,
+   "height": 389,
+   "tip_hash_prefix": 8554325850308,
    "peers": 1,
    "reorgs": 0,
    "blocks_dropped": 0,
