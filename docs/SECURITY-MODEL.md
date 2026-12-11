@@ -1,6 +1,6 @@
 # Security model
 
-> **Current.** Applies to version 0.1.
+> **Current.** Applies to version 0.3.
 
 This repository builds and runs code from [starkware-libs/starknet-l1](https://github.com/starkware-libs/starknet-l1), which is unaudited and in active development. The workflows are built so that this code can reach nothing of value.
 
@@ -21,6 +21,8 @@ This repository builds and runs code from [starkware-libs/starknet-l1](https://g
 | `compat` | `publish` | No | `contents: write`, used to push to the `data` branch |
 | `devnet-snapshot` | `snapshot` | Yes | `contents: read` |
 | `devnet-snapshot` | `publish` | No | `contents: write`, used to push to the `data` branch |
+| `dashboard-preview` | `preview` | Yes | `contents: read` |
+| `dashboard-preview` | `publish` | No | `contents: write`, used to push to the `data` branch; only for the default settings |
 
 - The top-level `permissions: {}` gives a job nothing it does not ask for.
 - Upstream is checked out with `persist-credentials: false`, so the token is not left in its git config.
@@ -31,6 +33,8 @@ This repository builds and runs code from [starkware-libs/starknet-l1](https://g
 
 - Every action is pinned by its full commit hash, with the version in a comment.
 - Only official `actions/*` actions are used.
+- `dashboard-preview` runs Prometheus and Grafana from their official images, pinned by version (`prom/prometheus`, `grafana/grafana`), and Playwright from PyPI, pinned by version, in a virtual environment. Grafana and Prometheus listen on `127.0.0.1` and Grafana gives anonymous visitors read-only access, on a runner nobody else can reach.
+- The `dashboard` publish step copies only files that start with the PNG signature, plus two JSON files. The `snapshot` publish step copies only `.json` files into `explorer/`.
 - The upstream commit that was built is recorded in every result.
 
 ## Repository settings that complete this model

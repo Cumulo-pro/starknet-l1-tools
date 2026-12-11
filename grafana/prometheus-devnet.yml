@@ -1,0 +1,29 @@
+# Prometheus configuration for the devnet that scripts/devnet-snapshot.sh starts with the default
+# BASE_PORT (19000). Each process exposes its metrics on 127.0.0.1; a target that is not running
+# (miner-2 without MINERS=2) is only marked down.
+#
+# For your own nodes, point the targets at the --metrics-listen address of each process and keep
+# the job name or pick yours: the dashboard lists every job that has spq_info.
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+
+scrape_configs:
+  - job_name: spq-devnet
+    static_configs:
+      - targets: ["127.0.0.1:19100"]
+        labels: { process: producer-0 }
+      - targets: ["127.0.0.1:19101"]
+        labels: { process: producer-1 }
+      - targets: ["127.0.0.1:19102"]
+        labels: { process: producer-2 }
+      - targets: ["127.0.0.1:19198"]
+        labels: { process: miner }
+      - targets: ["127.0.0.1:19197"]
+        labels: { process: miner-2 }
+      - targets: ["127.0.0.1:19199"]
+        labels: { process: wallet }
+    # Show the process name instead of the address as the instance.
+    relabel_configs:
+      - source_labels: [process]
+        target_label: instance

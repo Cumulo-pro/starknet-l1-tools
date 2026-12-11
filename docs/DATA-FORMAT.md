@@ -1,8 +1,12 @@
 # Data format
 
-> **Current.** Applies to version 0.1.
+> **Current.** Applies to version 0.3.
 
 The workflows publish to the `data` branch. Files are plain JSON and can be read from `https://raw.githubusercontent.com/Cumulo-pro/starknet-l1-tools/data/<path>`.
+
+## explorer/
+
+The data behind Cumulo's Starknet L1 explorer, replaced by each daily run. Its own document: [Explorer data](EXPLORER-DATA.md).
 
 ## status/
 
@@ -23,6 +27,15 @@ The workflows publish to the `data` branch. Files are plain JSON and can be read
 | `history/<YYYY-MM-DD>.json` | The summary of each day's run |
 | `index.json` | One line per day, newest first: date, upstream commit, height, transactions, median block interval, stale rate, reorgs, whether the processes agreed on the tip |
 
+## dashboard/
+
+| File | Content |
+|---|---|
+| `starknet-l1-light.png`, `starknet-l1-dark.png` | The top of the Grafana dashboard, 1280x900 at double density, from the last preview |
+| `starknet-l1-full-light.png`, `starknet-l1-full-dark.png` | The whole dashboard |
+| `check.json` | Every panel query and whether Prometheus returned data for it |
+| `run.json` | Upstream commit, minutes of data, miners and added latency of the preview (always 1 and 0 for published ones) |
+
 ## summary.json
 
 | Field | Meaning |
@@ -32,7 +45,7 @@ The workflows publish to the `data` branch. Files are plain JSON and can be read
 | `network` | Network id, signature scheme, genesis hash |
 | `chain` | Height, tip hash, blocks, transactions, blocks with transactions, blocks per reward address (producer) |
 | `block_interval_secs` | Mean, median, 95th percentile and maximum of the time between consecutive blocks, from their timestamps |
-| `mining` | Seals sent, stale seals, stale rate, hashes, difficulty at the end |
+| `mining` | Miners, seals sent, stale seals, stale rate, hashes, difficulty at the end |
 | `payments` | Payments sent by the wallet, included at the end, mean time to inclusion |
 | `processes` | Per process, at its last sample: height, tip prefix, peers, reorgs, blocks dropped, deepest reorg, own blocks, invalid signatures and blocks |
 | `processes_at_top_agree` | Whether the processes at the highest height report the same tip |
