@@ -1,0 +1,342 @@
+{
+ "queries": 48,
+ "empty": 0,
+ "results": [
+  {
+   "panel": "Tip height",
+   "ref": "A",
+   "series": 1,
+   "ok": true,
+   "error": null
+  },
+  {
+   "panel": "Distinct tips",
+   "ref": "A",
+   "series": 1,
+   "ok": true,
+   "error": null
+  },
+  {
+   "panel": "Since last block",
+   "ref": "A",
+   "series": 1,
+   "ok": true,
+   "error": null
+  },
+  {
+   "panel": "Mean block interval",
+   "ref": "A",
+   "series": 1,
+   "ok": true,
+   "error": null
+  },
+  {
+   "panel": "Target interval",
+   "ref": "A",
+   "series": 1,
+   "ok": true,
+   "error": null
+  },
+  {
+   "panel": "Processes",
+   "ref": "A",
+   "series": 1,
+   "ok": true,
+   "error": null
+  },
+  {
+   "panel": "Reorgs in range",
+   "ref": "A",
+   "series": 1,
+   "ok": true,
+   "error": null
+  },
+  {
+   "panel": "Deepest reorg",
+   "ref": "A",
+   "series": 1,
+   "ok": true,
+   "error": null
+  },
+  {
+   "panel": "Stale seal rate",
+   "ref": "A",
+   "series": 1,
+   "ok": true,
+   "error": null
+  },
+  {
+   "panel": "Transactions in range",
+   "ref": "A",
+   "series": 1,
+   "ok": true,
+   "error": null
+  },
+  {
+   "panel": "Invalid signatures",
+   "ref": "A",
+   "series": 1,
+   "ok": true,
+   "error": null
+  },
+  {
+   "panel": "Invalid blocks",
+   "ref": "A",
+   "series": 1,
+   "ok": true,
+   "error": null
+  },
+  {
+   "panel": "Height by process",
+   "ref": "A",
+   "series": 5,
+   "ok": true,
+   "error": null
+  },
+  {
+   "panel": "Block interval quantiles",
+   "ref": "A",
+   "series": 1,
+   "ok": true,
+   "error": null
+  },
+  {
+   "panel": "Block interval quantiles",
+   "ref": "B",
+   "series": 1,
+   "ok": true,
+   "error": null
+  },
+  {
+   "panel": "Block interval quantiles",
+   "ref": "C",
+   "series": 1,
+   "ok": true,
+   "error": null
+  },
+  {
+   "panel": "Block interval distribution (time range)",
+   "ref": "A",
+   "series": 15,
+   "ok": true,
+   "error": null
+  },
+  {
+   "panel": "Blocks per minute",
+   "ref": "A",
+   "series": 1,
+   "ok": true,
+   "error": null
+  },
+  {
+   "panel": "Blocks by producer",
+   "ref": "A",
+   "series": 3,
+   "ok": true,
+   "error": null
+  },
+  {
+   "panel": "Difficulty",
+   "ref": "A",
+   "series": 1,
+   "ok": true,
+   "error": null
+  },
+  {
+   "panel": "Gas and base price at the tip",
+   "ref": "A",
+   "series": 1,
+   "ok": true,
+   "error": null
+  },
+  {
+   "panel": "Gas and base price at the tip",
+   "ref": "B",
+   "series": 1,
+   "ok": true,
+   "error": null
+  },
+  {
+   "panel": "Hash rate",
+   "ref": "A",
+   "series": 1,
+   "ok": true,
+   "error": null
+  },
+  {
+   "panel": "Seals per minute",
+   "ref": "A",
+   "series": 1,
+   "ok": true,
+   "error": null
+  },
+  {
+   "panel": "Seals per minute",
+   "ref": "B",
+   "series": 1,
+   "ok": true,
+   "error": null
+  },
+  {
+   "panel": "Reorgs and dropped blocks",
+   "ref": "A",
+   "series": 1,
+   "ok": true,
+   "error": null
+  },
+  {
+   "panel": "Reorgs and dropped blocks",
+   "ref": "B",
+   "series": 1,
+   "ok": true,
+   "error": null
+  },
+  {
+   "panel": "Distinct tips over time",
+   "ref": "A",
+   "series": 1,
+   "ok": true,
+   "error": null
+  },
+  {
+   "panel": "Expected interval from hash rate",
+   "ref": "A",
+   "series": 1,
+   "ok": true,
+   "error": null
+  },
+  {
+   "panel": "Expected interval from hash rate",
+   "ref": "B",
+   "series": 1,
+   "ok": true,
+   "error": null
+  },
+  {
+   "panel": "Transactions per minute",
+   "ref": "A",
+   "series": 1,
+   "ok": true,
+   "error": null
+  },
+  {
+   "panel": "Pool and waiting",
+   "ref": "A",
+   "series": 5,
+   "ok": true,
+   "error": null
+  },
+  {
+   "panel": "Pool and waiting",
+   "ref": "B",
+   "series": 5,
+   "ok": true,
+   "error": null
+  },
+  {
+   "panel": "Signatures verified per second",
+   "ref": "A",
+   "series": 5,
+   "ok": true,
+   "error": null
+  },
+  {
+   "panel": "Wallet: time to inclusion",
+   "ref": "A",
+   "series": 1,
+   "ok": true,
+   "error": null
+  },
+  {
+   "panel": "Wallet: time to inclusion",
+   "ref": "B",
+   "series": 1,
+   "ok": true,
+   "error": null
+  },
+  {
+   "panel": "Wallet: payments",
+   "ref": "A",
+   "series": 1,
+   "ok": true,
+   "error": null
+  },
+  {
+   "panel": "Wallet: payments",
+   "ref": "B",
+   "series": 1,
+   "ok": true,
+   "error": null
+  },
+  {
+   "panel": "Wallet: payments",
+   "ref": "C",
+   "series": 1,
+   "ok": true,
+   "error": null
+  },
+  {
+   "panel": "Peers",
+   "ref": "A",
+   "series": 5,
+   "ok": true,
+   "error": null
+  },
+  {
+   "panel": "Traffic by message",
+   "ref": "A",
+   "series": 15,
+   "ok": true,
+   "error": null
+  },
+  {
+   "panel": "Send wait p95 for block messages",
+   "ref": "A",
+   "series": 4,
+   "ok": true,
+   "error": null
+  },
+  {
+   "panel": "Handling time by message",
+   "ref": "A",
+   "series": 15,
+   "ok": true,
+   "error": null
+  },
+  {
+   "panel": "Messages per second",
+   "ref": "A",
+   "series": 2,
+   "ok": true,
+   "error": null
+  },
+  {
+   "panel": "Processes",
+   "ref": "A",
+   "series": 5,
+   "ok": true,
+   "error": null
+  },
+  {
+   "panel": "Processes",
+   "ref": "B",
+   "series": 5,
+   "ok": true,
+   "error": null
+  },
+  {
+   "panel": "Processes",
+   "ref": "C",
+   "series": 5,
+   "ok": true,
+   "error": null
+  },
+  {
+   "panel": "Processes",
+   "ref": "D",
+   "series": 5,
+   "ok": true,
+   "error": null
+  }
+ ]
+}
