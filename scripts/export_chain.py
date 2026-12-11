@@ -100,10 +100,10 @@ def main() -> None:
                 v for k, v in sample["metrics"].items() if k.startswith("spq_blocks_invalid_total")
             ),
         }
-    miner = last.get("miner")
+    miners = [s for name, s in last.items() if name.startswith("miner")]
     wallet = last.get("wallet")
-    seals = metric(miner, "spq_miner_seals_sent_total")
-    stale = metric(miner, "spq_miner_seals_stale_total")
+    seals = sum(metric(m, "spq_miner_seals_sent_total") for m in miners)
+    stale = sum(metric(m, "spq_miner_seals_stale_total") for m in miners)
 
     summary = {
         "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
@@ -129,10 +129,11 @@ def main() -> None:
             "max": max(gaps) if gaps else None,
         },
         "mining": {
+            "miners": len(miners),
             "seals_sent": seals,
             "seals_stale": stale,
             "stale_rate": round(stale / (seals + stale), 4) if (seals + stale) else 0,
-            "hashes": metric(miner, "spq_miner_hashes_total"),
+            "hashes": sum(metric(m, "spq_miner_hashes_total") for m in miners),
             "difficulty_hashes": metric(last.get("producer-0"), "spq_difficulty_hashes"),
         },
         "payments": {

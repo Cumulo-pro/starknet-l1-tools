@@ -5,6 +5,7 @@
 #
 #   scripts/publish_data.sh compat   <dir with status.json and verify.log>
 #   scripts/publish_data.sh snapshot <dir with summary.json, network.json, blocks.json>
+#   scripts/publish_data.sh dashboard <dir with the screenshots, check.json and run.json>
 #
 # Run from a checkout of this repository with full history and push rights (the publish jobs'
 # actions/checkout with fetch-depth 0).
@@ -46,7 +47,24 @@ snapshot)
     cp "$in_dir/summary.json" "$in_dir/network.json" "$in_dir/blocks.json" "$data/snapshots/latest/"
     cp "$in_dir/summary.json" "$data/snapshots/history/$day.json"
     python3 -I "$tools_dir/scripts/index_snapshots.py" "$data/snapshots"
+    # The explorer data is replaced as a whole by the newest run's.
+    if [ -f "$in_dir/explorer/status.json" ]; then
+        rm -rf "$data/explorer"
+        mkdir -p "$data/explorer"
+        (cd "$in_dir/explorer" && find . -type f -name '*.json' -exec cp --parents {} "$data/explorer" \;)
+    fi
     message="snapshot: $day"
+    ;;
+dashboard)
+    test -f "$in_dir/check.json" && test -f "$in_dir/run.json"
+    mkdir -p "$data/dashboard"
+    for f in starknet-l1-light.png starknet-l1-dark.png starknet-l1-full-light.png starknet-l1-full-dark.png; do
+        # Only PNG files go in: the check reads the magic bytes, not the name.
+        head -c 8 "$in_dir/$f" | od -An -tx1 | tr -d ' \n' | grep -q '^89504e470d0a1a0a$'
+        cp "$in_dir/$f" "$data/dashboard/$f"
+    done
+    cp "$in_dir/check.json" "$in_dir/run.json" "$data/dashboard/"
+    message="dashboard: preview $(date -u +%Y-%m-%d)"
     ;;
 *)
     echo "unknown kind: $kind" >&2
