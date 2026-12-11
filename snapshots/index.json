@@ -2,9 +2,9 @@
  {
   "date": "2026-12-11",
   "upstream_commit": "3de81e730c7a78e5ec18a605cc8b45ff1ed952b2",
-  "height": 389,
-  "transactions": 1794,
-  "median_block_interval_secs": 6.0,
+  "height": 374,
+  "transactions": 1791,
+  "median_block_interval_secs": 7,
   "stale_rate": 0.0,
   "reorgs": 0,
   "processes_at_top_agree": true
