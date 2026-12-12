@@ -93,7 +93,7 @@ def series(title, targets, x, w=12, h=8, unit="none", desc="", stack=False, draw
     return place(p, x, w, h)
 
 
-def bars(title, expr, legend, x, w=12, h=8, unit="none", desc=""):
+def bars(title, expr, legend, x, w=12, h=8, unit="none", desc="", names="left"):
     p = {
         "type": "bargauge", "title": title, "description": desc,
         "targets": [target(expr, legend, instant=True, fmt="time_series")],
@@ -101,7 +101,7 @@ def bars(title, expr, legend, x, w=12, h=8, unit="none", desc=""):
                                      "thresholds": {"mode": "absolute", "steps": [{"color": ORANGE, "value": None}]}},
                         "overrides": []},
         "options": {"orientation": "horizontal", "displayMode": "basic", "showUnfilled": True,
-                    "valueMode": "text", "namePlacement": "top", "sizing": "auto",
+                    "valueMode": "text", "namePlacement": names, "sizing": "auto",
                     "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": False}},
     }
     return place(p, x, w, h)
@@ -176,7 +176,7 @@ bars("Block interval distribution (time range)",
      desc="Blocks whose interval was at most each bound, cumulative, over the time range. Proof of work spreads intervals widely around the target.")
 series("Blocks per minute", [target(f"max(rate(spq_chain_blocks_connected_total{{{S}}}[5m])) * 60", "blocks/min")], 8, w=8, h=9,
        desc="Blocks joining the main chain, per minute, over 5 minutes.")
-bars("Blocks by producer", f"max by (instance) (spq_chain_own_blocks{{{S}}}) > 0", "{{instance}}", 16, w=8, h=9,
+bars("Blocks by producer", f"max by (instance) (spq_chain_own_blocks{{{S}}}) > 0", "{{instance}}", 16, w=8, h=9, names="top",
      desc="Main-chain blocks each producer made, since it started. Only producers have any.")
 advance(9)
 series("Difficulty", [target(f"max(spq_difficulty_hashes{{{S}}})", "expected hashes per block")], 0, w=12, h=7,

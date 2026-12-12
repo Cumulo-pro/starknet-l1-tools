@@ -1116,7 +1116,7 @@
     "displayMode": "basic",
     "showUnfilled": true,
     "valueMode": "text",
-    "namePlacement": "top",
+    "namePlacement": "left",
     "sizing": "auto",
     "reduceOptions": {
      "calcs": [
