@@ -2,7 +2,7 @@
 
 <img src="assets/banner.png" alt="starknet-l1-tools: open tooling for Starknet L1 operators, by Cumulo" width="100%">
 
-![Version](https://img.shields.io/badge/version-0.3-FFA500?labelColor=321A0C)
+![Version](https://img.shields.io/badge/version-0.3.1-FFA500?labelColor=321A0C)
 ![Upstream](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FCumulo-pro%2Fstarknet-l1-tools%2Fdata%2Fstatus%2Fcompat.json)
 ![Grafana](https://img.shields.io/badge/Grafana-13.4-606C37?labelColor=321A0C)
 ![Runs on](https://img.shields.io/badge/runs%20on-GitHub%20Actions-606C37?labelColor=321A0C)
@@ -22,11 +22,25 @@ What changes in each version, newest first.
 
 | Version | Date | In short |
 |---|---|---|
-| **0.3** (current) | 11 December 2026 | Explorer data: blocks, transactions, accounts, reorgs and network health from every daily run |
+| **0.3.1** (current) | 11 December 2026 | Dashboard fixes after the first preview on a runner |
+| 0.3 | 11 December 2026 | Explorer data: blocks, transactions, accounts, reorgs and network health from every daily run |
 | 0.2 | 11 December 2026 | Grafana dashboard for Starknet L1 nodes, tested on a live devnet every week |
 | 0.1 | 10 December 2026 | Upstream compatibility check and daily devnet snapshot |
 
 <details open>
+<summary><b>Version 0.3.1 (11 December 2026)</b></summary>
+
+First `dashboard-preview` run: all 48 panel queries returned data. Fixes from its screenshots:
+
+**🔼 Improved**
+- Process table: height and peers now fill in, the duplicate process column is gone and uptime reads as a duration.
+- Block interval distribution shows whole block counts.
+- Blocks by producer shows full producer names.
+- Gas and base price at the tip: base price on its own axis.
+
+</details>
+
+<details>
 <summary><b>Version 0.3 (11 December 2026)</b></summary>
 
 **➕ Added**
