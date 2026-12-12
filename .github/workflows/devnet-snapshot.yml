@@ -1,6 +1,10 @@
 # Daily devnet snapshot: builds the newest commit of starkware-libs/starknet-l1, runs a small
 # network (three producers, a miner, a wallet) for an hour on the runner, and exports its
-# blocks, metric samples and a summary to the `data` branch.
+# blocks, metric samples, a summary and the explorer data to the `data` branch.
+#
+# GitHub may delay scheduled runs by hours or skip some under load, so the schedule tries four
+# times a day and a scheduled run stops at once if today's snapshot is already published.
+# A run started by hand always runs.
 #
 # Security model (docs/SECURITY-MODEL.md): the job that runs upstream code can only read this
 # repository and gets no secrets; a separate job that runs no upstream code publishes.
@@ -8,7 +12,7 @@ name: devnet-snapshot
 
 on:
   schedule:
-    - cron: "41 3 * * *"
+    - cron: "41 3,9,15,21 * * *"
   workflow_dispatch:
     inputs:
       duration_minutes:
@@ -27,7 +31,32 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  due:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      run: ${{ steps.check.outputs.run }}
+    steps:
+      - name: Is today's snapshot missing?
+        id: check
+        env:
+          EVENT: ${{ github.event_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          day=$(date -u +%Y-%m-%d)
+          if [ "$EVENT" = schedule ] && curl -fsS -o /dev/null \
+              "https://raw.githubusercontent.com/$REPO/data/snapshots/history/$day.json"; then
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "Today's snapshot ($day) is already published."
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
   snapshot:
+    needs: due
+    if: needs.due.outputs.run == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 150
     permissions:
