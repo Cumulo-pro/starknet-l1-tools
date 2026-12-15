@@ -1,6 +1,6 @@
 # Dashboard preview: runs a devnet with Prometheus and Grafana on the runner, loads
 # grafana/starknet-l1.json, checks that every panel query returns data and takes screenshots.
-# With the default settings (one miner, no added latency) the screenshots and the check go to
+# With the default settings (one miner per producer, no added latency) the screenshots and the check go to
 # the data branch, where the README shows them. Any other setting is an internal test: its
 # results stay in the run's artifact and are not published.
 #
@@ -23,7 +23,7 @@ on:
         type: number
         default: 20
       miners:
-        description: "Miners (2 = internal test, not published)"
+        description: "Miners per producer (2 = internal test, not published)"
         type: choice
         options: ["1", "2"]
         default: "1"
@@ -65,7 +65,7 @@ jobs:
             echo "publish=true" >> "$GITHUB_OUTPUT"
           else
             echo "publish=false" >> "$GITHUB_OUTPUT"
-            echo "Internal test: $MINERS miner(s), ${LATENCY} ms added latency. Results are not published."
+            echo "Internal test: $MINERS miner(s) per producer, ${LATENCY} ms added latency. Results are not published."
           fi
 
       - name: Check out this repository

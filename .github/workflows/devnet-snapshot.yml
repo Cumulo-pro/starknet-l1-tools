@@ -1,5 +1,5 @@
 # Daily devnet snapshot: builds the newest commit of starkware-libs/starknet-l1, runs a small
-# network (three producers, a miner, a wallet) for an hour on the runner, and exports its
+# network (three producers, a miner on each, a wallet) for an hour on the runner, and exports its
 # blocks, metric samples, a summary and the explorer data to the `data` branch.
 #
 # GitHub may delay scheduled runs by hours or skip some under load, so the schedule tries four
