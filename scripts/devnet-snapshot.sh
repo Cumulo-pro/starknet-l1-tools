@@ -2,9 +2,12 @@
 # Runs a Starknet L1 development network on localhost for a while and exports what happened:
 # the blocks (from the JSON-RPC API), periodic metric samples of every process, and a summary.
 #
-# The network: three block producers in a line (producer-0 serves the API), one miner that dials
-# all three, and one wallet that sends signed payments. The difficulty adjustment is on, so the
-# block interval holds whatever the machine's hash rate.
+# The network: three block producers in a line (producer-0 serves the API), miners on the
+# producers' mining calls, and one wallet that sends signed payments. A miner is no node: it asks
+# one producer for work over that producer's mining port, with the credentials in the cookie file
+# the producer writes, and its blocks pay that producer's reward address. So that every producer
+# makes blocks, each one has its own miner. The difficulty adjustment is on, so the block
+# interval holds whatever the machine's hash rate.
 #
 #   SPQ_BIN=/path/to/spq-devnet scripts/devnet-snapshot.sh
 #
@@ -14,15 +17,23 @@
 #   DURATION_SECS         how long the network runs (default 3600)
 #   SAMPLE_SECS           seconds between metric samples (default 30)
 #   BLOCK_INTERVAL_SECS   target block interval (default 10)
-#   DIFFICULTY            expected hashes per block at the start (default 3000000 x BLOCK_INTERVAL_SECS,
-#                         about one CPU core of a CI runner); the adjustment corrects it every 60 blocks
+#   MINERS                miners per producer, 1 or 2 (default 1); with 2 two miners race for
+#                         each producer's blocks
+#   MINER_THREADS         hashing threads of each miner (default 1)
+#   DIFFICULTY            expected hashes per block at the start (default 3000000 x
+#                         BLOCK_INTERVAL_SECS x the number of miners, about one CPU core of a CI
+#                         runner per miner); the adjustment corrects it every 60 blocks
 #   TXS_PER_BLOCK         payments the wallet sends per block interval (default 5)
-#   MINERS                miners, 1 or 2 (default 1); with 2 the miners race for every block
 #   BASE_PORT             first local port; the script uses BASE_PORT to BASE_PORT+199 (default 19000)
 #   UPSTREAM_COMMIT       the starknet-l1 commit the binary was built from, recorded in the summary
 #   MIN_HEIGHT            fail if the chain ends below this height (default 10)
 #
-# Everything listens on 127.0.0.1 only. Nothing is read from or sent to another host.
+# A miner has no metrics endpoint: it prints a status line every 10 s. scripts/miner_metrics.py
+# serves the counters of the last line on the port the miner's metrics had, so Prometheus and
+# the samples read them as before.
+#
+# Everything listens on 127.0.0.1 only. Nothing is read from or sent to another host. The
+# producers' cookie files go to a temporary directory, not to OUT_DIR, which is published.
 set -euo pipefail
 
 : "${SPQ_BIN:?set SPQ_BIN to the spq-devnet binary}"
@@ -30,61 +41,105 @@ out_dir=${OUT_DIR:-./out}
 duration=${DURATION_SECS:-3600}
 sample_secs=${SAMPLE_SECS:-30}
 interval=${BLOCK_INTERVAL_SECS:-10}
-difficulty=${DIFFICULTY:-$((3000000 * interval))}
+miners_per_producer=${MINERS:-1}
+miner_threads=${MINER_THREADS:-1}
 txs=${TXS_PER_BLOCK:-5}
-miners=${MINERS:-1}
 base=${BASE_PORT:-19000}
 commit=${UPSTREAM_COMMIT:-unknown}
 min_height=${MIN_HEIGHT:-10}
 script_dir=$(cd "$(dirname "$0")" && pwd)
+producers=3
+if [ "$miners_per_producer" != 1 ] && [ "$miners_per_producer" != 2 ]; then
+    echo "MINERS must be 1 or 2" >&2
+    exit 2
+fi
+miner_count=$((producers * miners_per_producer))
+difficulty=${DIFFICULTY:-$((3000000 * interval * miner_count))}
 
 mkdir -p "$out_dir/logs"
 out_dir=$(cd "$out_dir" && pwd)
+cookie_dir=$(mktemp -d)
 # The processes outlive the sampling by a margin, so the last reads still find them.
 run_secs=$((duration + 120))
 common=(--network 4242 --block-interval-secs "$interval" --difficulty "$difficulty" --run-secs "$run_secs" --status-secs 10)
 api_port=$((base + 150))
-names=(producer-0 producer-1 producer-2 miner wallet)
-metrics_ports=($((base + 100)) $((base + 101)) $((base + 102)) $((base + 198)) $((base + 199)))
-if [ "$miners" -eq 2 ]; then
-    names+=(miner-2)
-    metrics_ports+=($((base + 197)))
-elif [ "$miners" -ne 1 ]; then
-    echo "MINERS must be 1 or 2" >&2
-    exit 2
-fi
-
-pids=()
-cleanup() { kill "${pids[@]}" 2>/dev/null || true; }
+# Ports: producers BASE+0..2 (peers), BASE+40..42 (mining calls), BASE+100..102 (metrics);
+# wallet BASE+99 (peer) and BASE+199 (metrics); the API on BASE+150; the miners' counters on
+# BASE+190 and up.
+pids=()   # every process this script started
+names=()  # the name of each, for the check that none exited early
+cleanup() {
+    kill "${pids[@]}" 2>/dev/null || true
+    rm -rf "$cookie_dir"
+}
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-start() { # start <name> <args...>
+# The processes whose metrics are sampled, and the port of each.
+sampled=()
+sampled_ports=()
+
+start() { # start <name> <args...>: a node, with the options every node shares
     local name=$1
     shift
     "$SPQ_BIN" "$@" "${common[@]}" >"$out_dir/logs/$name.log" 2>&1 &
     pids+=($!)
+    names+=("$name")
 }
 
-start producer-0 run --listen "127.0.0.1:$base" --producer 1 \
-    --api-listen "127.0.0.1:$api_port" --metrics-listen "127.0.0.1:${metrics_ports[0]}"
-start producer-1 run --listen "127.0.0.1:$((base + 1))" --producer 2 \
-    --peer "127.0.0.1:$base" --metrics-listen "127.0.0.1:${metrics_ports[1]}"
-start producer-2 run --listen "127.0.0.1:$((base + 2))" --producer 3 \
-    --peer "127.0.0.1:$((base + 1))" --metrics-listen "127.0.0.1:${metrics_ports[2]}"
-start miner miner --listen "127.0.0.1:$((base + 98))" --peer "127.0.0.1:$base" \
-    --peer "127.0.0.1:$((base + 1))" --peer "127.0.0.1:$((base + 2))" \
-    --metrics-listen "127.0.0.1:${metrics_ports[3]}"
-start wallet wallet --listen "127.0.0.1:$((base + 99))" --peer "127.0.0.1:$base" \
-    --txs-per-block "$txs" --metrics-listen "127.0.0.1:${metrics_ports[4]}"
-if [ "$miners" -eq 2 ]; then
-    start miner-2 miner --listen "127.0.0.1:$((base + 97))" --peer "127.0.0.1:$base" \
-        --peer "127.0.0.1:$((base + 1))" --peer "127.0.0.1:$((base + 2))" \
-        --metrics-listen "127.0.0.1:${metrics_ports[5]}"
-fi
+start_producer() { # start_producer <index> <peer args...>
+    local index=$1
+    shift
+    start "producer-$index" run --listen "127.0.0.1:$((base + index))" --producer "$((index + 1))" \
+        --metrics-listen "127.0.0.1:$((base + 100 + index))" \
+        --mining-listen "127.0.0.1:$((base + 40 + index))" \
+        --mining-cookie-file "$cookie_dir/producer-$index.cookie" "$@"
+    sampled+=("producer-$index")
+    sampled_ports+=($((base + 100 + index)))
+}
 
-echo "devnet up: ${#pids[@]} processes ($miners miner(s)), running ${duration}s, block interval ${interval}s"
+wait_for_cookie() { # wait_for_cookie <producer index>: a miner reads the file once, at its start
+    local index=$1 deadline=$((SECONDS + 30))
+    until [ -s "$cookie_dir/producer-$index.cookie" ]; do
+        if [ "$SECONDS" -ge "$deadline" ]; then
+            echo "FAIL  producer-$index wrote no cookie file in 30 s; last lines:"
+            tail -n 20 "$out_dir/logs/producer-$index.log"
+            exit 1
+        fi
+        sleep 1
+    done
+}
+
+start_producer 0 --api-listen "127.0.0.1:$api_port"
+start_producer 1 --peer "127.0.0.1:$base"
+start_producer 2 --peer "127.0.0.1:$((base + 1))"
+start wallet wallet --listen "127.0.0.1:$((base + 99))" --peer "127.0.0.1:$base" \
+    --txs-per-block "$txs" --metrics-listen "127.0.0.1:$((base + 199))"
+sampled+=(wallet)
+sampled_ports+=($((base + 199)))
+
+for ((m = 0; m < miner_count; m++)); do
+    producer=$((m % producers))
+    wait_for_cookie "$producer"
+    name="miner-$m"
+    # The reward address of producer number p is p in 64 hex digits, as the producers' own.
+    "$SPQ_BIN" miner --mining-rpc "http://127.0.0.1:$((base + 40 + producer))/" \
+        --mining-cookie-file "$cookie_dir/producer-$producer.cookie" \
+        --reward-address "$(printf '%064x' "$((producer + 1))")" \
+        --threads "$miner_threads" --status-secs 10 --run-secs "$run_secs" \
+        >"$out_dir/logs/$name.log" 2>&1 &
+    pids+=($!)
+    names+=("$name")
+    python3 -I "$script_dir/miner_metrics.py" "$out_dir/logs/$name.log" "$((base + 190 + m))" \
+        >"$out_dir/logs/$name-metrics.log" 2>&1 &
+    pids+=($!)
+    names+=("$name-metrics")
+    sampled+=("$name")
+    sampled_ports+=($((base + 190 + m)))
+done
+
+echo "devnet up: $producers producers, $miner_count miner(s), a wallet; running ${duration}s, block interval ${interval}s, difficulty $difficulty"
 
 # Follow producer-0's tip for reorgs and block arrival (scripts/tip_monitor.py).
 : >"$out_dir/reorgs.jsonl"
@@ -93,7 +148,6 @@ python3 -I "$script_dir/tip_monitor.py" "http://127.0.0.1:$api_port/v0" "$out_di
     >"$out_dir/logs/tip-monitor.log" 2>&1 &
 pids+=($!)
 names+=(tip-monitor)
-metrics_ports+=(0)
 
 samples="$out_dir/metrics-samples.jsonl"
 : >"$samples"
@@ -108,10 +162,9 @@ while [ $((SECONDS - started)) -lt "$duration" ]; do
             exit 1
         fi
     done
-    for i in "${!names[@]}"; do
-        [ "${metrics_ports[$i]}" = 0 ] && continue
-        curl --silent --max-time 3 --noproxy '*' "http://127.0.0.1:${metrics_ports[$i]}/metrics" |
-            python3 -I "$script_dir/metrics_to_json.py" "${names[$i]}" "$((SECONDS - started))" \
+    for i in "${!sampled[@]}"; do
+        curl --silent --max-time 3 --noproxy '*' "http://127.0.0.1:${sampled_ports[$i]}/metrics" |
+            python3 -I "$script_dir/metrics_to_json.py" "${sampled[$i]}" "$((SECONDS - started))" \
                 >>"$samples" || true
     done
     echo "t=$((SECONDS - started))s sampled"

@@ -2,7 +2,7 @@
 
 <img src="assets/banner.png" alt="starknet-l1-tools: open tooling for Starknet L1 operators, by Cumulo" width="100%">
 
-![Version](https://img.shields.io/badge/version-0.3.1-FFA500?labelColor=321A0C)
+![Version](https://img.shields.io/badge/version-0.4-FFA500?labelColor=321A0C)
 ![Upstream](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FCumulo-pro%2Fstarknet-l1-tools%2Fdata%2Fstatus%2Fcompat.json)
 ![Grafana](https://img.shields.io/badge/Grafana-13.4-606C37?labelColor=321A0C)
 ![Runs on](https://img.shields.io/badge/runs%20on-GitHub%20Actions-606C37?labelColor=321A0C)
@@ -22,12 +22,28 @@ What changes in each version, newest first.
 
 | Version | Date | In short |
 |---|---|---|
-| **0.3.1** (current) | 11 December 2026 | Dashboard fixes after the first preview on a runner |
+| **0.4** (current) | 15 December 2026 | Miners on the producers' mining calls, and delayed transfers, config changes and alerts in the explorer data |
+| 0.3.1 | 11 December 2026 | Dashboard fixes after the first preview on a runner |
 | 0.3 | 11 December 2026 | Explorer data: blocks, transactions, accounts, reorgs and network health from every daily run |
 | 0.2 | 11 December 2026 | Grafana dashboard for Starknet L1 nodes, tested on a live devnet every week |
 | 0.1 | 10 December 2026 | Upstream compatibility check and daily devnet snapshot |
 
 <details open>
+<summary><b>Version 0.4 (15 December 2026)</b></summary>
+
+Follows the upstream move to miners that are no node and to the account design (delayed transfers, guardians, watchtowers).
+
+**🔼 Improved**
+- [`devnet-snapshot.sh`](scripts/devnet-snapshot.sh): each producer serves its mining calls, with credentials in a cookie file kept out of the published output, and has a miner of its own, so all three still make blocks. `MINERS` is now miners per producer.
+- Explorer data: transactions say what they do (`transfers`, `change_definition`, `alert`), whether a transfer was paid at once or waits, who signed and how each delayed transfer ended. Blocks list the delayed transfers they released, rescheduled or dropped, and the volume counts amounts when they move. Accounts carry their config and last alert. Format version 1, with fields added only.
+- Per-transaction gas follows the new schedule: signatures of the owner and the guardian, the declaration, the delayed row. A config change gets what the rest of its block leaves.
+
+**➕ Added**
+- [`miner_metrics.py`](scripts/miner_metrics.py): serves a miner's status lines as the `spq_miner_*` metrics, for Prometheus and the snapshot.
+
+</details>
+
+<details>
 <summary><b>Version 0.3.1 (11 December 2026)</b></summary>
 
 First `dashboard-preview` run: all 48 panel queries returned data. Fixes from its screenshots:
@@ -88,7 +104,7 @@ First release.
 </picture>
 </a>
 
-<sub>Grafana dashboard on a devnet of three producers, one miner and one wallet, from the latest <a href=".github/workflows/dashboard-preview.yml">dashboard-preview</a> run (date and upstream commit in <a href="https://github.com/Cumulo-pro/starknet-l1-tools/blob/data/dashboard/run.json">run.json</a>). Whole dashboard: <a href="https://raw.githubusercontent.com/Cumulo-pro/starknet-l1-tools/data/dashboard/starknet-l1-full-light.png">light</a>, <a href="https://raw.githubusercontent.com/Cumulo-pro/starknet-l1-tools/data/dashboard/starknet-l1-full-dark.png">dark</a>.</sub>
+<sub>Grafana dashboard on a devnet of three producers, a miner on each and one wallet, from the latest <a href=".github/workflows/dashboard-preview.yml">dashboard-preview</a> run (date and upstream commit in <a href="https://github.com/Cumulo-pro/starknet-l1-tools/blob/data/dashboard/run.json">run.json</a>). Whole dashboard: <a href="https://raw.githubusercontent.com/Cumulo-pro/starknet-l1-tools/data/dashboard/starknet-l1-full-light.png">light</a>, <a href="https://raw.githubusercontent.com/Cumulo-pro/starknet-l1-tools/data/dashboard/starknet-l1-full-dark.png">dark</a>.</sub>
 
 Import [`grafana/starknet-l1.json`](grafana/starknet-l1.json) into your Grafana and point it at the Prometheus that scrapes your nodes. See [Grafana dashboard](docs/GRAFANA.md).
 
@@ -123,7 +139,7 @@ Starknet L1 has a public repository but, at the time of writing, no public tooli
              ┌─────────────▼─────────────┐      ┌─────────────▼─────────────┐
  read-only   │ check                     │      │ snapshot                  │
  no secrets  │ build upstream HEAD       │      │ build upstream HEAD       │
-             │ run verify-devnet.sh      │      │ 3 producers, miner,       │
+             │ run verify-devnet.sh      │      │ 3 producers, miners,      │
              │                           │      │ wallet, API, 1 hour       │
              └─────────────┬─────────────┘      └─────────────┬─────────────┘
                            │ artifact (JSON, log)             │ artifact (JSON)
@@ -151,7 +167,9 @@ First runs on GitHub runners, 10 December 2026, upstream commit `3de81e7`:
 | `compat` | PASS, 7 of 7 steps; release build 1 min 52 s from a cold cache |
 | `devnet-snapshot`, 1 hour, 10 s target interval | 378 blocks; interval mean 9.45 s, median 7 s, p95 25 s, max 53 s; 1,787 of 1,794 payments included, mean inclusion 9.5 s; 0 stale seals, 0 reorgs; every process on one tip; 0 invalid signatures or blocks |
 
-With one miner, reorgs should not happen and stale seals are rare: they come from the miner finishing work on a candidate that another producer's block has just made outdated. A community 25-hour run on the same commit [reported about 0.2%](https://community.starknet.io/t/starknet-l1-code-is-now-public/116538/4), so zero in 378 blocks is consistent. The spread of intervals around the target is the proof of work at play: 44% of blocks came within 5 s and 17% took more than 15 s.
+With one miner, the setup until version 0.4, reorgs should not happen and stale seals are rare: they come from the miner finishing work on a candidate that another producer's block has just made outdated. A community 25-hour run on the same commit [reported about 0.2%](https://community.starknet.io/t/starknet-l1-code-is-now-public/116538/4), so zero in 378 blocks is consistent. The spread of intervals around the target is the proof of work at play: 44% of blocks came within 5 s and 17% took more than 15 s.
+
+Since version 0.4 each producer has a miner of its own, as in the upstream devnet, so the producers race for every block: short reorgs and stale seals can happen now, and the daily figures count them.
 
 The daily figures are in [`snapshots/index.json`](https://github.com/Cumulo-pro/starknet-l1-tools/blob/data/snapshots/index.json) on the `data` branch.
 
@@ -180,11 +198,11 @@ python3 tests/test_tip_monitor.py
 
 ## ⚠️ Limitations
 
-- **A devnet, not the testnet.** Every process runs on one runner, so propagation between regions is not measured yet, and the hash rate is one CPU thread.
+- **A devnet, not the testnet.** Every process runs on one runner, so propagation between regions is not measured yet, and each miner hashes on one CPU thread.
 - **Upstream changes fast.** Starknet L1 is unaudited and in active development. A failing badge can mean an upstream change in a flag or a metric, not a bug.
 - **No prover.** Proving workers need about 28 cores each; a GitHub runner has 4.
 - **One sample every 30 seconds.** Short events between two samples show only in the counters.
-- **Dashboard previews come from that devnet.** With one miner, the reorg panels show zeros and the stale panels mostly zeros. They are exercised in internal tests, which are not published.
+- **Dashboard previews come from that devnet.** The producers race, so the reorg and stale panels may show a few events or none. Internal tests with two miners per producer or added latency, which are not published, show more.
 
 ---
 

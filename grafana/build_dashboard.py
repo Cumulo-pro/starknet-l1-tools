@@ -150,7 +150,7 @@ stat("Deepest reorg", f"max(spq_chain_reorg_max_depth{{{S}}})", 4, decimals=0,
 stat("Stale seal rate", f"sum(increase(spq_miner_seals_stale_total{{{S}}}[$__range])) / clamp_min(sum(increase(spq_miner_seals_sent_total{{{S}}}[$__range])) + sum(increase(spq_miner_seals_stale_total{{{S}}}[$__range])), 1)",
      8, unit="percentunit", decimals=1,
      thresholds=[{"color": OLIVE, "value": None}, {"color": ORANGE, "value": 0.02}, {"color": RED, "value": 0.1}],
-     desc="Seals found after their candidate was gone, over all seals, in the time range. One of the three figures the design asks the testnet to measure.")
+     desc="Proofs a producer refused because their block no longer joined its chain, over all proofs it answered, in the time range. One of the three figures the design asks the testnet to measure.")
 stat("Transactions in range", f"max(increase(spq_chain_txs_connected_total{{{S}}}[$__range]) - increase(spq_chain_txs_disconnected_total{{{S}}}[$__range]))",
      12, decimals=0, desc="Transactions the main chain gained in the time range.")
 stat("Invalid signatures", f"sum(increase(spq_signatures_invalid_total{{{S}}}[$__range]))", 16, decimals=0,
@@ -193,11 +193,11 @@ advance(7)
 # ---------------------------------------------------------------- Mining and forks
 row("Mining and forks")
 series("Hash rate", [target(f"sum by (instance) (rate(spq_miner_hashes_total{{{S}}}[5m])) > 0", "{{instance}}")], 0, w=8,
-       unit="short", stack=True, desc="Proof-of-work hashes per second, per miner, over 5 minutes.")
+       unit="short", stack=True, desc="Proof-of-work hashes per second, per miner, over 5 minutes. A miner has no metrics endpoint: point Prometheus at an exporter of its status lines, such as scripts/miner_metrics.py.")
 series("Seals per minute", [
     target(f"sum(rate(spq_miner_seals_sent_total{{{S}}}[5m])) * 60", "sent", "A"),
     target(f"sum(rate(spq_miner_seals_stale_total{{{S}}}[5m])) * 60", "stale", "B"),
-], 8, w=8, desc="Seals miners sent to producers, and seals that arrived after their candidate was gone.")
+], 8, w=8, desc="Proofs the producers accepted (sent) and refused because their block no longer joined the chain (stale).")
 series("Reorgs and dropped blocks", [
     target(f"max(increase(spq_chain_reorgs_total{{{S}}}[15m]))", "reorgs (15 min)", "A"),
     target(f"max(increase(spq_chain_blocks_dropped_total{{{S}}}[15m]))", "blocks dropped (15 min)", "B"),

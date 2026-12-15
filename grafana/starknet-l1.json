@@ -647,7 +647,7 @@
   {
    "type": "stat",
    "title": "Stale seal rate",
-   "description": "Seals found after their candidate was gone, over all seals, in the time range. One of the three figures the design asks the testnet to measure.",
+   "description": "Proofs a producer refused because their block no longer joined its chain, over all proofs it answered, in the time range. One of the three figures the design asks the testnet to measure.",
    "targets": [
     {
      "datasource": {
@@ -1436,7 +1436,7 @@
   {
    "type": "timeseries",
    "title": "Hash rate",
-   "description": "Proof-of-work hashes per second, per miner, over 5 minutes.",
+   "description": "Proof-of-work hashes per second, per miner, over 5 minutes. A miner has no metrics endpoint: point Prometheus at an exporter of its status lines, such as scripts/miner_metrics.py.",
    "targets": [
     {
      "datasource": {
@@ -1499,7 +1499,7 @@
   {
    "type": "timeseries",
    "title": "Seals per minute",
-   "description": "Seals miners sent to producers, and seals that arrived after their candidate was gone.",
+   "description": "Proofs the producers accepted (sent) and refused because their block no longer joined the chain (stale).",
    "targets": [
     {
      "datasource": {

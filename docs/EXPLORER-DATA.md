@@ -1,6 +1,6 @@
 # Explorer data
 
-> **Current.** Applies to version 0.3. Format version 1.
+> **Current.** Applies to version 0.4. Format version 1: version 0.4 only added fields.
 
 The data behind Cumulo's Starknet L1 explorer. Until the public testnet, it comes from the daily devnet run ([`devnet-snapshot`](../.github/workflows/devnet-snapshot.yml)) and is replaced by each new run. From the testnet on, the same files will come from Cumulo's own node, so a page built on them keeps working.
 
@@ -52,10 +52,10 @@ The files are static JSON. `raw.githubusercontent.com` allows reads from other s
 | `source` | `kind` (`devnet-daily` today), `description`, `upstream_commit`, `run` (duration and target interval), `generated_at` |
 | `network` | The node's `spq_getNetwork`: `network_id`, `genesis_hash`, `scheme`, `block_interval_secs`, `funded_accounts`, `api_version`… |
 | `tip` | `hash`, `height`, `timestamp`, `next_base_price` |
-| `totals` | `blocks`, `transactions`, `transfers`, `accounts`, `volume`, `fees_burned`, `fees_priority` |
+| `totals` | `blocks`, `transactions`, `transfers`, `accounts`, `volume`, `fees_burned`, `fees_priority`; `actions` (transactions by `action`); `delayed`: `requested`, `waiting`, `released`, `dropped` and `queued_volume` (still waiting at the end of the run) |
 | `health` | `interval_secs`, `reorgs`, `producers`, `arrival_secs`, `stale_rate`, `processes_at_top_agree` (same as in `health.json`) |
 | `recent_blocks` | Newest first: `hash`, `height`, `timestamp`, `interval_secs`, `tx_count`, `gas`, `base_price`, `fees_burned`, `fees_priority`, `reward_address` |
-| `recent_transactions` | Newest first: `hash`, `height`, `timestamp`, `sender`, `transfers` (count), `amount`, `fee_total` |
+| `recent_transactions` | Newest first: `hash`, `height`, `timestamp`, `sender`, `transfers` (count), `amount`, `fee_total`, `action`, `effect` |
 | `chunk_size` | Blocks per `blocks/` file (100) |
 
 ## blocks/&lt;start&gt;.json
@@ -64,12 +64,15 @@ The files are static JSON. `raw.githubusercontent.com` allows reads from other s
 
 | Field | Content |
 |---|---|
-| `hash`, `height`, `parent_hash`, `timestamp`, `tx_list_commitment` | From the node |
+| `hash`, `height`, `parent_hash`, `timestamp`, `tx_list_commitment`, `release_commitment` | From the node |
 | `interval_secs` | Seconds since the parent's timestamp; `null` for blocks 0 and 1 (genesis has a fixed timestamp) |
 | `seen_at` | When the node's API first showed the block; `null` if not observed |
 | `gas`, `base_price`, `reward_address` | From the node. `reward_address` is the producer's |
 | `gas_exact` | `true` when the transactions' gas, computed by the exporter, adds up to `gas` |
-| `tx_count`, `transfer_count`, `volume` | Transactions, transfers and amount moved |
+| `tx_count`, `transfer_count` | Transactions and transfers |
+| `volume` | Amount moved in the block: transfers paid in it and delayed transfers it released |
+| `released_volume`, `queued_volume` | Amount released from earlier requests; amount requested here that waits |
+| `releases` | What the block's release phase did, before its transactions: `hash` (of the request), `sender`, `outcome` (`released`, `rescheduled` or `dropped`), `reason` (`canceled` or `insufficient_funds` when dropped), `release_time` (the new one when rescheduled), `amount` |
 | `fees_burned`, `fees_priority` | Base fee burned and priority fees paid to the producer |
 | `transactions` | In block order, see below |
 
@@ -77,12 +80,18 @@ Each transaction:
 
 | Field | Content |
 |---|---|
-| `hash`, `sender`, `nonce`, `price`, `priority`, `transfers` (`recipient`, `amount`), `definition` | From the node |
+| `hash`, `sender`, `nonce`, `price`, `priority`, `transfers` (`recipient`, `amount`), `definition` | From the node. `definition` is the account's declaration, carried by its first transaction |
+| `action` | `transfers`, `change_definition` (a config change) or `alert` (raised by a watchtower). Only `transfers` has transfers |
+| `effect` | For transfers: `paid` in this block, or `delayed` (the sender's transfers wait); `null` for other actions |
+| `release_time` | For a delayed transfer, the release time the block queued it with |
+| `delayed` | For a delayed transfer, where it ended up in the run: `state` (`waiting`, `released` or `dropped`), `reason`, `release_time` (the latest), `height` (the block that released or dropped it), `rescheduled` (times an alert moved it, when it was) |
+| `signed_by` | `owner` and `guardian`: whose keys signed. The guardian alone signs a recovery |
 | `position` | Index in the block |
 | `gas` | Computed with the node's gas schedule; checked by `gas_exact` on the block |
-| `records_created` | Account records the transaction created |
+| `gas_derived` | `true` for a config change: its gas depends on the change, which the API does not show, so it is what the rest of the block leaves |
+| `records_created` | Account records the transaction created, or for a delayed transfer paid for |
 | `fee_burned`, `fee_priority`, `fee_total` | `gas` × base price; `gas` × the priority fee per gas (the price above the base price, up to `priority`); their sum |
-| `amount` | Sum of the transfers |
+| `amount` | Sum of the transfers. For a delayed transfer, the amount requested: it moves when the transfer is released |
 
 ## account/&lt;xx&gt;.json
 
@@ -93,8 +102,11 @@ Each transaction:
 | `balance`, `nonce`, `exists` | From the node, at the tip of the run |
 | `first_height`, `last_height` | First and last block where it appears |
 | `tx_sent`, `transfers_received` | Counts |
-| `sent_amount`, `received_amount`, `fees_paid` | Totals |
-| `history` | Newest first, up to 200: `hash`, `height`, `timestamp`, `direction` (`in` or `out`), `amount`, `fee`, `counterparties` |
+| `config` | The config in force at the tip, `null` for an account without one: `keys`, `threshold`, `transfer_delay_seconds`, `owner_delay_seconds`, `recovery_delay_seconds`, `guardian`, `watchtowers`, `cancel_count`, `pending_change`, `transfers_blocked` |
+| `alert` | The last alert of a watchtower account: `level`, `raised_at`, `expires_at`; `null` if it never raised one |
+| `delayed_waiting` | Its delayed transfers still waiting at the end of the run |
+| `sent_amount`, `received_amount`, `fees_paid` | Totals of what moved: a delayed transfer counts when it is released, a dropped one never |
+| `history` | Newest first, up to 200: `hash`, `height`, `timestamp`, `direction` (`in` or `out`), `amount`, `fee`, `counterparties`. Sent entries add `action`, `effect` and, for a delayed transfer, `delayed` as on the transaction. A received entry with `kind: "release"` is a delayed transfer released in that block |
 | `history_total` | Entries before the cap |
 
 ## reorgs.json
@@ -117,7 +129,7 @@ Reorgs are found by polling the tip every half second ([`tip_monitor.py`](../scr
 | Field | Content |
 |---|---|
 | `interval_secs` | `target`, `mean`, `median`, `p95`, `max`, and `histogram`: blocks with an interval at most `le` seconds, cumulative (`le: null` is all) |
-| `mining` | Miners, seals sent and stale, stale rate, hashes, difficulty at the end |
+| `mining` | Miners, seals sent and stale, stale rate, hashes, difficulty at the end. A seal is a proof a miner handed in: sent when the producer accepted it, stale when it refused it |
 | `reorgs` | `count`, `max_depth`, `blocks_dropped` |
 | `producers` | Per `reward_address`: `blocks`, `share`, `last_height` |
 | `arrival_secs` | `median` and `p95` of `seen_at` minus `timestamp`: how long after its timestamp a block reached the node the explorer reads |
