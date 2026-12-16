@@ -47,7 +47,7 @@ The data behind Cumulo's Starknet L1 explorer, replaced by each daily run. Its o
 | `block_interval_secs` | Mean, median, 95th percentile and maximum of the time between consecutive blocks, from their timestamps |
 | `mining` | Miners, seals sent, stale seals, stale rate, hashes, difficulty at the end |
 | `payments` | Payments sent by the wallet, included at the end, mean time to inclusion |
-| `processes` | Per process, at its last sample: height, tip prefix, peers, reorgs, blocks dropped, deepest reorg, own blocks, invalid signatures and blocks |
+| `processes` | Per node (producers and wallet; miners are not nodes), at its last sample: height, tip prefix, peers, reorgs, blocks dropped, deepest reorg, own blocks, invalid signatures and blocks |
 | `processes_at_top_agree` | Whether the processes at the highest height report the same tip |
 
 The figures come from the node's own JSON-RPC API and Prometheus metrics (`spq_*`), documented upstream in [`docs/DEVNET.md`](https://github.com/starkware-libs/starknet-l1/blob/main/docs/DEVNET.md).
