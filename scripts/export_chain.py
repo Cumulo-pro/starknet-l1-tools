@@ -87,6 +87,9 @@ def main() -> None:
     last = last_samples(samples_path)
     processes = {}
     for name, sample in sorted(last.items()):
+        # Only nodes have a chain: a miner mines through a producer and exposes no chain metrics.
+        if not any(k.startswith("spq_chain_height") for k in sample["metrics"]):
+            continue
         processes[name] = {
             "height": metric(sample, "spq_chain_height"),
             "tip_hash_prefix": metric(sample, "spq_chain_tip_hash_prefix"),
