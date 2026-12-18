@@ -241,35 +241,35 @@
    "error": null
   },
   {
-   "panel": "Wallet: time to inclusion",
+   "panel": "Simulator: time to inclusion",
    "ref": "A",
    "series": 1,
    "ok": true,
    "error": null
   },
   {
-   "panel": "Wallet: time to inclusion",
+   "panel": "Simulator: time to inclusion",
    "ref": "B",
    "series": 1,
    "ok": true,
    "error": null
   },
   {
-   "panel": "Wallet: payments",
+   "panel": "Simulator: payments",
    "ref": "A",
    "series": 1,
    "ok": true,
    "error": null
   },
   {
-   "panel": "Wallet: payments",
+   "panel": "Simulator: payments",
    "ref": "B",
    "series": 1,
    "ok": true,
    "error": null
   },
   {
-   "panel": "Wallet: payments",
+   "panel": "Simulator: payments",
    "ref": "C",
    "series": 1,
    "ok": true,
@@ -334,7 +334,7 @@
   {
    "panel": "Processes",
    "ref": "D",
-   "series": 4,
+   "series": 7,
    "ok": true,
    "error": null
   }
