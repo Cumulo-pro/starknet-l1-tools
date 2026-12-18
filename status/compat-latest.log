@@ -4,14 +4,14 @@ info: downloading 5 components
 warn: the missing active toolchain `1.99.1-x86_64-unknown-linux-gnu` has been auto-installed
 warn: this might cause rustup commands to take longer time to finish than expected
 info: you may opt out with `RUSTUP_AUTO_INSTALL=0` or `rustup set auto-install disable`
-    Finished `release` profile [optimized] target(s) in 25.92s
+    Finished `release` profile [optimized] target(s) in 26.80s
 ok    every process answers on its metrics endpoint (producer-0=0 producer-1=0 tx-simulator=0 )
 ok    the chain reaches height 10 on every process (producer-0 height=10 producer-1 height=10 tx-simulator height=10 )
-ok    the second producer's API passes its health check and names the tip (health check: HTTP 200; spq_getTip: {"jsonrpc":"2.0","id":1,"result":{"hash":"0x6b732d369bbf9194689e36c43a20cec4e93547fe47c3ff510c67836c22c946b0","height":10,"timestamp":1797486966,"next_base_price":"1"}})
-ok    the miner's proofs were accepted for the chain's blocks, which pay its producer (miner: hashes 64491345 | proofs accepted 11 refused 0 failed 0 | polls failed 0, producer-0 own blocks=11)
-ok    the transaction simulator's payments are included in blocks (tx-simulator sent=23 confirmed=19)
-ok    the transaction simulator's delayed payments wait for their release (waiting: tx-simulator 1)
+ok    the second producer's API passes its health check and names the tip (health check: HTTP 200; spq_getTip: {"jsonrpc":"2.0","id":1,"result":{"hash":"0x9a3801b7ac012b32009b239d74a1b6e713c265fa50ffa9b322e879693706898f","height":10,"timestamp":1797571689,"next_base_price":"1"}})
+ok    the miner's proofs were accepted for the chain's blocks, which pay its producer (miner: hashes 118329725 | proofs accepted 10 refused 0 failed 0 | polls failed 0, producer-0 own blocks=10)
+ok    the transaction simulator's payments are included in blocks (tx-simulator sent=41 confirmed=34)
+ok    the transaction simulator's delayed payments wait for their release (waiting: tx-simulator 7)
 ok    the transaction simulator's recovery is pending, signed by the guardian, and its key not yet in force (account 0x7a94c6aed15443acf563ba87c3422e2fa08d9388d51581043172e5987585d2df, recovery key 0x1109af437224e1cf6999de4c4516c4e5298475a3026b49492c380147c4d7eba0 at nonce 1: nonce=2 keys in force="0x7a94c6aed15443acf563ba87c3422e2fa08d9388d51581043172e5987585d2df" last change signed by guardian due=false)
-ok    both producers are on the same tip (producer-0 height=13 tip=51948185656464, producer-1 height=13 tip=51948185656464)
+ok    both producers are on the same tip (producer-0 height=10 tip=169565337660417, producer-1 height=10 tip=169565337660417)
 ok    no signature or block was judged invalid (invalid signatures and blocks on the 3 processes with metrics: 0)
 PASS
