@@ -2,8 +2,12 @@
  "api_version": "0.1.0",
  "network_id": 4242,
  "genesis_hash": "0xb80d0ee49761bb94bd95195366ec53e513991b5fd3b7f1703a282bff9c423cf9",
- "scheme": "SLH-BLAKE2s-128s",
- "tx_format": "action",
+ "schemes": [
+  2
+ ],
+ "tx_versions": [
+  1
+ ],
  "block_interval_secs": 10,
  "max_future_timestamp_secs": 60,
  "funded_accounts": 256,
@@ -13,7 +17,6 @@
   "max_transfer_delay_seconds": 172800,
   "max_owner_delay_seconds": 31536000,
   "max_recovery_delay_seconds": 31536000,
-  "time_grid_seconds": 60,
   "alert_delays_seconds": [
    300,
    600,
@@ -27,5 +30,6 @@
   "max_config_change_tip": "1000",
   "max_alert_tip": "1000",
   "block_release_gas_limit": 30000000
- }
+ },
+ "scheme": "SLH-BLAKE2s-128s"
 }
