@@ -3,7 +3,8 @@
 # the blocks (from the JSON-RPC API), periodic metric samples of every process, and a summary.
 #
 # The network: three block producers in a line (producer-0 serves the API), miners on the
-# producers' mining calls, and one wallet that sends signed payments. A miner is no node: it asks
+# producers' mining calls, and the transaction simulator, which sends signed payments. A miner is
+# a program of its own (spq-miner) and no node: it asks
 # one producer for work over that producer's mining port, with the credentials in the cookie file
 # the producer writes, and its blocks pay that producer's reward address. So that every producer
 # makes blocks, each one has its own miner. The difficulty adjustment is on, so the block
@@ -13,6 +14,8 @@
 #
 # Environment:
 #   SPQ_BIN               the spq-devnet binary (required)
+#   SPQ_MINER_BIN         the spq-miner binary (default: spq-miner beside SPQ_BIN, where the same
+#                         cargo build puts it)
 #   OUT_DIR               where the export goes (default ./out)
 #   DURATION_SECS         how long the network runs (default 3600)
 #   SAMPLE_SECS           seconds between metric samples (default 30)
@@ -23,20 +26,23 @@
 #   DIFFICULTY            expected hashes per block at the start (default 3000000 x
 #                         BLOCK_INTERVAL_SECS x the number of miners, about one CPU core of a CI
 #                         runner per miner); the adjustment corrects it every 60 blocks
-#   TXS_PER_BLOCK         payments the wallet sends per block interval (default 5)
+#   TXS_PER_BLOCK         payments the simulator sends per block interval (default 5)
 #   BASE_PORT             first local port; the script uses BASE_PORT to BASE_PORT+199 (default 19000)
 #   UPSTREAM_COMMIT       the starknet-l1 commit the binary was built from, recorded in the summary
 #   MIN_HEIGHT            fail if the chain ends below this height (default 10)
-#
-# A miner has no metrics endpoint: it prints a status line every 10 s. scripts/miner_metrics.py
-# serves the counters of the last line on the port the miner's metrics had, so Prometheus and
-# the samples read them as before.
 #
 # Everything listens on 127.0.0.1 only. Nothing is read from or sent to another host. The
 # producers' cookie files go to a temporary directory, not to OUT_DIR, which is published.
 set -euo pipefail
 
 : "${SPQ_BIN:?set SPQ_BIN to the spq-devnet binary}"
+miner_bin=${SPQ_MINER_BIN:-$(dirname "$SPQ_BIN")/spq-miner}
+for binary in "$SPQ_BIN" "$miner_bin"; do
+    if [ ! -x "$binary" ]; then
+        echo "FAIL  no program at $binary" >&2
+        exit 2
+    fi
+done
 out_dir=${OUT_DIR:-./out}
 duration=${DURATION_SECS:-3600}
 sample_secs=${SAMPLE_SECS:-30}
@@ -64,8 +70,8 @@ run_secs=$((duration + 120))
 common=(--network 4242 --block-interval-secs "$interval" --difficulty "$difficulty" --run-secs "$run_secs" --status-secs 10)
 api_port=$((base + 150))
 # Ports: producers BASE+0..2 (peers), BASE+40..42 (mining calls), BASE+100..102 (metrics);
-# wallet BASE+99 (peer) and BASE+199 (metrics); the API on BASE+150; the miners' counters on
-# BASE+190 and up.
+# transaction simulator BASE+99 (peer) and BASE+199 (metrics); the API on BASE+150; the miners'
+# metrics on BASE+190 and up.
 pids=()   # every process this script started
 names=()  # the name of each, for the check that none exited early
 cleanup() {
@@ -75,6 +81,18 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
+
+# Says which process failed and why. On GitHub the first and last lines of its log are also an
+# annotation, which anyone can read on the run's page without signing in, unlike the job's log.
+fail_process() { # fail_process <name> <what happened>
+    local log="$out_dir/logs/$1.log"
+    echo "FAIL  $1 $2; last lines:"
+    tail -n 20 "$log" || true
+    if [ -n "${GITHUB_ACTIONS:-}" ]; then
+        echo "::error title=$1 $2::$(grep -v '^[[:space:]]*$' "$log" | sed -n '1p;$p' | cut -c1-200 | paste -sd '|')"
+    fi
+    exit 1
+}
 
 # The processes whose metrics are sampled, and the port of each.
 sampled=()
@@ -103,9 +121,7 @@ wait_for_cookie() { # wait_for_cookie <producer index>: a miner reads the file o
     local index=$1 deadline=$((SECONDS + 30))
     until [ -s "$cookie_dir/producer-$index.cookie" ]; do
         if [ "$SECONDS" -ge "$deadline" ]; then
-            echo "FAIL  producer-$index wrote no cookie file in 30 s; last lines:"
-            tail -n 20 "$out_dir/logs/producer-$index.log"
-            exit 1
+            fail_process "producer-$index" "wrote no cookie file in 30 s"
         fi
         sleep 1
     done
@@ -114,9 +130,9 @@ wait_for_cookie() { # wait_for_cookie <producer index>: a miner reads the file o
 start_producer 0 --api-listen "127.0.0.1:$api_port"
 start_producer 1 --peer "127.0.0.1:$base"
 start_producer 2 --peer "127.0.0.1:$((base + 1))"
-start wallet wallet --listen "127.0.0.1:$((base + 99))" --peer "127.0.0.1:$base" \
+start tx-simulator tx-simulator --listen "127.0.0.1:$((base + 99))" --peer "127.0.0.1:$base" \
     --txs-per-block "$txs" --metrics-listen "127.0.0.1:$((base + 199))"
-sampled+=(wallet)
+sampled+=(tx-simulator)
 sampled_ports+=($((base + 199)))
 
 for ((m = 0; m < miner_count; m++)); do
@@ -124,22 +140,19 @@ for ((m = 0; m < miner_count; m++)); do
     wait_for_cookie "$producer"
     name="miner-$m"
     # The reward address of producer number p is p in 64 hex digits, as the producers' own.
-    "$SPQ_BIN" miner --mining-rpc "http://127.0.0.1:$((base + 40 + producer))/" \
+    "$miner_bin" --mining-rpc "http://127.0.0.1:$((base + 40 + producer))/" \
         --mining-cookie-file "$cookie_dir/producer-$producer.cookie" \
         --reward-address "$(printf '%064x' "$((producer + 1))")" \
-        --threads "$miner_threads" --status-secs 10 --run-secs "$run_secs" \
+        --threads "$miner_threads" --metrics-listen "127.0.0.1:$((base + 190 + m))" \
+        --status-secs 10 --run-secs "$run_secs" \
         >"$out_dir/logs/$name.log" 2>&1 &
     pids+=($!)
     names+=("$name")
-    python3 -I "$script_dir/miner_metrics.py" "$out_dir/logs/$name.log" "$((base + 190 + m))" \
-        >"$out_dir/logs/$name-metrics.log" 2>&1 &
-    pids+=($!)
-    names+=("$name-metrics")
     sampled+=("$name")
     sampled_ports+=($((base + 190 + m)))
 done
 
-echo "devnet up: $producers producers, $miner_count miner(s), a wallet; running ${duration}s, block interval ${interval}s, difficulty $difficulty"
+echo "devnet up: $producers producers, $miner_count miner(s), a transaction simulator; running ${duration}s, block interval ${interval}s, difficulty $difficulty"
 
 # Follow producer-0's tip for reorgs and block arrival (scripts/tip_monitor.py).
 : >"$out_dir/reorgs.jsonl"
@@ -157,9 +170,7 @@ while [ $((SECONDS - started)) -lt "$duration" ]; do
     for i in "${!pids[@]}"; do
         [ "${names[$i]}" = tip-monitor ] && continue
         if ! kill -0 "${pids[$i]}" 2>/dev/null; then
-            echo "FAIL  ${names[$i]} exited early; last lines:"
-            tail -n 20 "$out_dir/logs/${names[$i]}.log"
-            exit 1
+            fail_process "${names[$i]}" "exited early"
         fi
     done
     for i in "${!sampled[@]}"; do

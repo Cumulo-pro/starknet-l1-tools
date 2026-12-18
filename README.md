@@ -2,7 +2,7 @@
 
 <img src="assets/banner.png" alt="starknet-l1-tools: open tooling for Starknet L1 operators, by Cumulo" width="100%">
 
-![Version](https://img.shields.io/badge/version-0.4-FFA500?labelColor=321A0C)
+![Version](https://img.shields.io/badge/version-0.5-FFA500?labelColor=321A0C)
 ![Upstream](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FCumulo-pro%2Fstarknet-l1-tools%2Fdata%2Fstatus%2Fcompat.json)
 ![Grafana](https://img.shields.io/badge/Grafana-13.4-606C37?labelColor=321A0C)
 ![Runs on](https://img.shields.io/badge/runs%20on-GitHub%20Actions-606C37?labelColor=321A0C)
@@ -22,13 +22,30 @@ What changes in each version, newest first.
 
 | Version | Date | In short |
 |---|---|---|
-| **0.4** (current) | 15 December 2026 | Miners on the producers' mining calls, and delayed transfers, config changes and alerts in the explorer data |
+| **0.5** (current) | 18 December 2026 | Follows the separate `spq-miner` and `tx-simulator` programs, the new metric names and the shorter transaction encoding |
+| 0.4 | 15 December 2026 | Miners on the producers' mining calls, and delayed transfers, config changes and alerts in the explorer data |
 | 0.3.1 | 11 December 2026 | Dashboard fixes after the first preview on a runner |
 | 0.3 | 11 December 2026 | Explorer data: blocks, transactions, accounts, reorgs and network health from every daily run |
 | 0.2 | 11 December 2026 | Grafana dashboard for Starknet L1 nodes, tested on a live devnet every week |
 | 0.1 | 10 December 2026 | Upstream compatibility check and daily devnet snapshot |
 
 <details open>
+<summary><b>Version 0.5 (18 December 2026)</b></summary>
+
+Follows upstream commit `ab3dfac`, where the miner is a program of its own and the devnet's wallet is the transaction simulator.
+
+**🔼 Improved**
+- [`devnet-snapshot.sh`](scripts/devnet-snapshot.sh): starts `spq-miner` and `spq-devnet tx-simulator`, and reads each miner's own metrics endpoint. `miner_metrics.py` is gone: a miner no longer needs an exporter.
+- Dashboard and samples: `spq_miner_proofs_total` by outcome and `spq_tx_simulator_*`, the new upstream names.
+- Per-transaction gas follows the new encoding: no declaration, a one-byte transfer count and optional metadata.
+- A process that stops early is named in an annotation on the run's page, with the first and last lines of its log.
+
+**➕ Added**
+- Explorer data: a transaction's `metadata`, and `schemes` and `tx_versions` of the network. Format version 1, with fields added only.
+
+</details>
+
+<details>
 <summary><b>Version 0.4 (15 December 2026)</b></summary>
 
 Follows the upstream move to miners that are no node and to the account design (delayed transfers, guardians, watchtowers).
@@ -39,7 +56,7 @@ Follows the upstream move to miners that are no node and to the account design (
 - Per-transaction gas follows the new schedule: signatures of the owner and the guardian, the declaration, the delayed row. A config change gets what the rest of its block leaves.
 
 **➕ Added**
-- [`miner_metrics.py`](scripts/miner_metrics.py): serves a miner's status lines as the `spq_miner_*` metrics, for Prometheus and the snapshot.
+- `miner_metrics.py` (until version 0.5): serves a miner's status lines as the `spq_miner_*` metrics, for Prometheus and the snapshot.
 
 </details>
 
@@ -104,7 +121,7 @@ First release.
 </picture>
 </a>
 
-<sub>Grafana dashboard on a devnet of three producers, a miner on each and one wallet, from the latest <a href=".github/workflows/dashboard-preview.yml">dashboard-preview</a> run (date and upstream commit in <a href="https://github.com/Cumulo-pro/starknet-l1-tools/blob/data/dashboard/run.json">run.json</a>). Whole dashboard: <a href="https://raw.githubusercontent.com/Cumulo-pro/starknet-l1-tools/data/dashboard/starknet-l1-full-light.png">light</a>, <a href="https://raw.githubusercontent.com/Cumulo-pro/starknet-l1-tools/data/dashboard/starknet-l1-full-dark.png">dark</a>.</sub>
+<sub>Grafana dashboard on a devnet of three producers, a miner on each and the transaction simulator, from the latest <a href=".github/workflows/dashboard-preview.yml">dashboard-preview</a> run (date and upstream commit in <a href="https://github.com/Cumulo-pro/starknet-l1-tools/blob/data/dashboard/run.json">run.json</a>). Whole dashboard: <a href="https://raw.githubusercontent.com/Cumulo-pro/starknet-l1-tools/data/dashboard/starknet-l1-full-light.png">light</a>, <a href="https://raw.githubusercontent.com/Cumulo-pro/starknet-l1-tools/data/dashboard/starknet-l1-full-dark.png">dark</a>.</sub>
 
 Import [`grafana/starknet-l1.json`](grafana/starknet-l1.json) into your Grafana and point it at the Prometheus that scrapes your nodes. See [Grafana dashboard](docs/GRAFANA.md).
 
@@ -140,7 +157,7 @@ Starknet L1 has a public repository but, at the time of writing, no public tooli
  read-only   │ check                     │      │ snapshot                  │
  no secrets  │ build upstream HEAD       │      │ build upstream HEAD       │
              │ run verify-devnet.sh      │      │ 3 producers, miners,      │
-             │                           │      │ wallet, API, 1 hour       │
+             │                           │      │ simulator, API, 1 hour    │
              └─────────────┬─────────────┘      └─────────────┬─────────────┘
                            │ artifact (JSON, log)             │ artifact (JSON)
              ┌─────────────▼─────────────┐      ┌─────────────▼─────────────┐

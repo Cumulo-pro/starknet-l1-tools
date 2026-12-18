@@ -37,12 +37,12 @@ SIGNATURE_GAS = 50_000
 BALANCE_CHANGE_GAS = 500
 BODY_BYTE_GAS = 16
 RECORD_CREATE_GAS = 20_000
-DEFINITION_BYTE_GAS = 64
 DELAYED_ROW_GAS = 20_000
 # An action body: version 1, network 8, sender 32, nonce 8, price 16, priority 16, signer set 1,
-# declaration flag 1, action tag 1.
+# action tag 1; then the payload; then the metadata flag 1.
 ACTION_BODY_FIXED_BYTES = 84
-SALT_BYTES = 32  # a declaration is the definition and a salt
+METADATA_BYTES = 32
+TRANSFERS_COUNT_BYTES = 1
 TRANSFER_BYTES = 48
 ALERT_PAYLOAD_BYTES = 1
 
@@ -71,11 +71,6 @@ def batch(url, method, params_list):
     return out
 
 
-def definition_bytes(tx):
-    d = tx.get("definition")
-    return (len(d) - 2) // 2 if d else 0
-
-
 def tx_gas(tx, signatures, created):
     """Gas of a transfers or alert action (gas.rs, action_gas); None for a config change.
 
@@ -85,12 +80,10 @@ def tx_gas(tx, signatures, created):
     action = tx.get("action", "transfers")
     if action == "change_definition":
         return None
-    dbytes = definition_bytes(tx)
-    declared = dbytes + SALT_BYTES if dbytes else 0
     n = len(tx["transfers"])
-    payload = 4 + n * TRANSFER_BYTES if action == "transfers" else ALERT_PAYLOAD_BYTES
-    body = ACTION_BODY_FIXED_BYTES + declared + payload
-    gas = signatures * SIGNATURE_GAS + body * BODY_BYTE_GAS + BALANCE_CHANGE_GAS + dbytes * DEFINITION_BYTE_GAS
+    payload = TRANSFERS_COUNT_BYTES + n * TRANSFER_BYTES if action == "transfers" else ALERT_PAYLOAD_BYTES
+    body = ACTION_BODY_FIXED_BYTES + payload + (METADATA_BYTES if tx.get("metadata") else 0)
+    gas = signatures * SIGNATURE_GAS + body * BODY_BYTE_GAS + BALANCE_CHANGE_GAS
     if action == "transfers":
         gas += n * BALANCE_CHANGE_GAS + created * RECORD_CREATE_GAS
         if tx.get("effect") == "delayed":
@@ -288,7 +281,8 @@ def main() -> None:
                 "hash": tx["hash"], "position": pos, "sender": tx["sender"], "nonce": tx["nonce"],
                 "price": tx["price"], "priority": tx["priority"], "gas": gas, "records_created": created,
                 "fee_burned": str(burned), "fee_priority": str(prio), "fee_total": str(burned + prio),
-                "amount": str(amount), "transfers": tx["transfers"], "definition": tx.get("definition"),
+                "amount": str(amount), "transfers": tx["transfers"], "definition": None,
+                "metadata": tx.get("metadata"),
                 "action": action, "effect": effect, "release_time": tx.get("release_time"),
                 "signed_by": {"owner": keys.get("owner") is not None if keys else True,
                               "guardian": keys.get("guardian") is not None},

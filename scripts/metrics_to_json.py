@@ -20,17 +20,16 @@ TRACKED = (
     "spq_difficulty_hashes",
     "spq_peers",
     "spq_pool_txs",
-    "spq_miner_seals_sent_total",
-    "spq_miner_seals_stale_total",
+    "spq_miner_proofs_total",
     "spq_miner_hashes_total",
     "spq_signatures_invalid_total",
     "spq_blocks_invalid_total",
-    "spq_wallet_txs_sent_total",
-    "spq_wallet_txs_confirmed",
+    "spq_tx_simulator_txs_sent_total",
+    "spq_tx_simulator_txs_confirmed",
     "spq_block_interval_seconds_sum",
     "spq_block_interval_seconds_count",
-    "spq_wallet_inclusion_seconds_sum",
-    "spq_wallet_inclusion_seconds_count",
+    "spq_tx_simulator_inclusion_seconds_sum",
+    "spq_tx_simulator_inclusion_seconds_count",
 )
 
 

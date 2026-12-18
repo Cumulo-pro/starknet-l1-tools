@@ -3,7 +3,7 @@
     python3 export_chain.py <api url> <out dir> <upstream commit> <block interval> <duration> <samples>
 
 Writes, in <out dir>:
-  network.json   the answer of spq_getNetwork
+  network.json   the answer of spq_getNetwork, and the names of its signature schemes as `scheme`
   blocks.json    every block of the main chain from 1 to the tip, without transaction bodies
   summary.json   chain figures, block intervals, reorgs, mining and payments, per process
 
@@ -17,6 +17,9 @@ import time
 import urllib.request
 
 BATCH = 50
+
+# The signature schemes by the wire ID spq_getNetwork gives (ledger_core/src/authorization.rs).
+SCHEMES = {1: "SLH-DSA-SHA2-128s", 2: "SLH-BLAKE2s-128s", 3: "SLH-BLAKE2s-128f", 4: "SLH-DSA-SHA2-128f"}
 
 
 def call(url: str, payload):
@@ -75,6 +78,7 @@ def main() -> None:
     interval, duration, samples_path = int(sys.argv[4]), int(sys.argv[5]), sys.argv[6]
 
     network = rpc(url, "spq_getNetwork")
+    network["scheme"] = ", ".join(SCHEMES.get(s, f"scheme {s}") for s in network["schemes"])
     tip = rpc(url, "spq_getTip")
     blocks = fetch_blocks(url, tip["height"])
 
@@ -104,9 +108,9 @@ def main() -> None:
             ),
         }
     miners = [s for name, s in last.items() if name.startswith("miner")]
-    wallet = last.get("wallet")
-    seals = sum(metric(m, "spq_miner_seals_sent_total") for m in miners)
-    stale = sum(metric(m, "spq_miner_seals_stale_total") for m in miners)
+    simulator = last.get("tx-simulator")
+    seals = sum(metric(m, "spq_miner_proofs_total{outcome=\"accepted\"}") for m in miners)
+    stale = sum(metric(m, "spq_miner_proofs_total{outcome=\"refused\"}") for m in miners)
 
     summary = {
         "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
@@ -140,11 +144,11 @@ def main() -> None:
             "difficulty_hashes": metric(last.get("producer-0"), "spq_difficulty_hashes"),
         },
         "payments": {
-            "sent": metric(wallet, "spq_wallet_txs_sent_total"),
-            "confirmed_now": metric(wallet, "spq_wallet_txs_confirmed"),
+            "sent": metric(simulator, "spq_tx_simulator_txs_sent_total"),
+            "confirmed_now": metric(simulator, "spq_tx_simulator_txs_confirmed"),
             "mean_inclusion_secs": round(
-                metric(wallet, "spq_wallet_inclusion_seconds_sum")
-                / metric(wallet, "spq_wallet_inclusion_seconds_count", 1),
+                metric(simulator, "spq_tx_simulator_inclusion_seconds_sum")
+                / metric(simulator, "spq_tx_simulator_inclusion_seconds_count", 1),
                 2,
             ),
         },

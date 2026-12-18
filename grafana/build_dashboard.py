@@ -147,7 +147,7 @@ stat("Reorgs in range", f"max(increase(spq_chain_reorgs_total{{{S}}}[$__range]))
 stat("Deepest reorg", f"max(spq_chain_reorg_max_depth{{{S}}})", 4, decimals=0,
      thresholds=[{"color": OLIVE, "value": None}, {"color": ORANGE, "value": 2}, {"color": RED, "value": 6}],
      desc="Blocks taken out by the deepest reorg each process has seen since it started.")
-stat("Stale seal rate", f"sum(increase(spq_miner_seals_stale_total{{{S}}}[$__range])) / clamp_min(sum(increase(spq_miner_seals_sent_total{{{S}}}[$__range])) + sum(increase(spq_miner_seals_stale_total{{{S}}}[$__range])), 1)",
+stat("Stale seal rate", f"sum(increase(spq_miner_proofs_total{{{S},outcome=\"refused\"}}[$__range])) / clamp_min(sum(increase(spq_miner_proofs_total{{{S},outcome=\"accepted\"}}[$__range])) + sum(increase(spq_miner_proofs_total{{{S},outcome=\"refused\"}}[$__range])), 1)",
      8, unit="percentunit", decimals=1,
      thresholds=[{"color": OLIVE, "value": None}, {"color": ORANGE, "value": 0.02}, {"color": RED, "value": 0.1}],
      desc="Proofs a producer refused because their block no longer joined its chain, over all proofs it answered, in the time range. One of the three figures the design asks the testnet to measure.")
@@ -193,10 +193,10 @@ advance(7)
 # ---------------------------------------------------------------- Mining and forks
 row("Mining and forks")
 series("Hash rate", [target(f"sum by (instance) (rate(spq_miner_hashes_total{{{S}}}[5m])) > 0", "{{instance}}")], 0, w=8,
-       unit="short", stack=True, desc="Proof-of-work hashes per second, per miner, over 5 minutes. A miner has no metrics endpoint: point Prometheus at an exporter of its status lines, such as scripts/miner_metrics.py.")
+       unit="short", stack=True, desc="Proof-of-work hashes per second, per miner, over 5 minutes. Start each miner with --metrics-listen.")
 series("Seals per minute", [
-    target(f"sum(rate(spq_miner_seals_sent_total{{{S}}}[5m])) * 60", "sent", "A"),
-    target(f"sum(rate(spq_miner_seals_stale_total{{{S}}}[5m])) * 60", "stale", "B"),
+    target(f"sum(rate(spq_miner_proofs_total{{{S},outcome=\"accepted\"}}[5m])) * 60", "sent", "A"),
+    target(f"sum(rate(spq_miner_proofs_total{{{S},outcome=\"refused\"}}[5m])) * 60", "stale", "B"),
 ], 8, w=8, desc="Proofs the producers accepted (sent) and refused because their block no longer joined the chain (stale).")
 series("Reorgs and dropped blocks", [
     target(f"max(increase(spq_chain_reorgs_total{{{S}}}[15m]))", "reorgs (15 min)", "A"),
@@ -223,14 +223,14 @@ series("Signatures verified per second", [
     target(f"sum by (instance) (rate(spq_signatures_verified_total{{{S}}}[5m]))", "{{instance}}"),
 ], 16, w=8, unit="short", fill=0, desc="Hash-based transaction signatures verified per second, per process.")
 advance(8)
-series("Wallet: time to inclusion", [
-    target(f"sum(rate(spq_wallet_inclusion_seconds_sum{{{S}}}[15m])) / sum(rate(spq_wallet_inclusion_seconds_count{{{S}}}[15m]))", "mean", "A"),
-    target(f"histogram_quantile(0.95, sum by (le) (rate(spq_wallet_inclusion_seconds_bucket{{{S}}}[15m])))", "p95", "B"),
-], 0, w=12, h=7, unit="s", fill=0, desc="From sending a payment to seeing it in a block, for wallets that report it. Empty without a wallet.")
-series("Wallet: payments", [
-    target(f"sum(rate(spq_wallet_txs_sent_total{{{S}}}[5m])) * 60", "sent/min", "A"),
-    target(f"sum(spq_wallet_txs_pending{{{S}}})", "pending", "B"),
-    target(f"sum(increase(spq_wallet_txs_reverted_total{{{S}}}[15m]))", "reverted by reorgs (15 min)", "C"),
+series("Simulator: time to inclusion", [
+    target(f"sum(rate(spq_tx_simulator_inclusion_seconds_sum{{{S}}}[15m])) / sum(rate(spq_tx_simulator_inclusion_seconds_count{{{S}}}[15m]))", "mean", "A"),
+    target(f"histogram_quantile(0.95, sum by (le) (rate(spq_tx_simulator_inclusion_seconds_bucket{{{S}}}[15m])))", "p95", "B"),
+], 0, w=12, h=7, unit="s", fill=0, desc="From sending a payment to seeing it in a block, as the transaction simulator (tx-simulator) sees it. Empty on a network without one.")
+series("Simulator: payments", [
+    target(f"sum(rate(spq_tx_simulator_txs_sent_total{{{S}}}[5m])) * 60", "sent/min", "A"),
+    target(f"sum(spq_tx_simulator_txs_pending{{{S}}})", "pending", "B"),
+    target(f"sum(increase(spq_tx_simulator_txs_reverted_total{{{S}}}[15m]))", "reverted by reorgs (15 min)", "C"),
 ], 12, w=12, h=7, fill=0, desc="Payments sent per minute, waiting for a block, and confirmed payments that a reorg took out.")
 advance(7)
 
@@ -268,7 +268,7 @@ advance(7)
 dashboard = {
     "uid": "starknet-l1",
     "title": "Starknet L1 node",
-    "description": "Starknet L1 processes (producers, miners, relays, wallets) from their spq_* Prometheus metrics. By Cumulo. https://github.com/Cumulo-pro/starknet-l1-tools",
+    "description": "Starknet L1 processes (producers, miners, relays, the transaction simulator) from their spq_* Prometheus metrics. By Cumulo. https://github.com/Cumulo-pro/starknet-l1-tools",
     "tags": ["starknet", "starknet-l1", "cumulo"],
     "timezone": "utc",
     "editable": True,
@@ -299,7 +299,7 @@ dashboard = {
 }
 
 out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "starknet-l1.json")
-with open(out, "w") as f:
+with open(out, "w", encoding="utf-8", newline="\n") as f:
     json.dump(dashboard, f, indent=1, ensure_ascii=False)
     f.write("\n")
 print(f"wrote {out}: {len(panels)} panels")

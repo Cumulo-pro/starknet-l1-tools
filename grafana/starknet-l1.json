@@ -1,7 +1,7 @@
 {
  "uid": "starknet-l1",
  "title": "Starknet L1 node",
- "description": "Starknet L1 processes (producers, miners, relays, wallets) from their spq_* Prometheus metrics. By Cumulo. https://github.com/Cumulo-pro/starknet-l1-tools",
+ "description": "Starknet L1 processes (producers, miners, relays, the transaction simulator) from their spq_* Prometheus metrics. By Cumulo. https://github.com/Cumulo-pro/starknet-l1-tools",
  "tags": [
   "starknet",
   "starknet-l1",
@@ -654,7 +654,7 @@
       "type": "prometheus",
       "uid": "${datasource}"
      },
-     "expr": "sum(increase(spq_miner_seals_stale_total{job=~\"$job\",instance=~\"$instance\"}[$__range])) / clamp_min(sum(increase(spq_miner_seals_sent_total{job=~\"$job\",instance=~\"$instance\"}[$__range])) + sum(increase(spq_miner_seals_stale_total{job=~\"$job\",instance=~\"$instance\"}[$__range])), 1)",
+     "expr": "sum(increase(spq_miner_proofs_total{job=~\"$job\",instance=~\"$instance\",outcome=\"refused\"}[$__range])) / clamp_min(sum(increase(spq_miner_proofs_total{job=~\"$job\",instance=~\"$instance\",outcome=\"accepted\"}[$__range])) + sum(increase(spq_miner_proofs_total{job=~\"$job\",instance=~\"$instance\",outcome=\"refused\"}[$__range])), 1)",
      "legendFormat": "",
      "refId": "A",
      "range": false,
@@ -1436,7 +1436,7 @@
   {
    "type": "timeseries",
    "title": "Hash rate",
-   "description": "Proof-of-work hashes per second, per miner, over 5 minutes. A miner has no metrics endpoint: point Prometheus at an exporter of its status lines, such as scripts/miner_metrics.py.",
+   "description": "Proof-of-work hashes per second, per miner, over 5 minutes. Start each miner with --metrics-listen.",
    "targets": [
     {
      "datasource": {
@@ -1506,7 +1506,7 @@
       "type": "prometheus",
       "uid": "${datasource}"
      },
-     "expr": "sum(rate(spq_miner_seals_sent_total{job=~\"$job\",instance=~\"$instance\"}[5m])) * 60",
+     "expr": "sum(rate(spq_miner_proofs_total{job=~\"$job\",instance=~\"$instance\",outcome=\"accepted\"}[5m])) * 60",
      "legendFormat": "sent",
      "refId": "A",
      "range": true,
@@ -1517,7 +1517,7 @@
       "type": "prometheus",
       "uid": "${datasource}"
      },
-     "expr": "sum(rate(spq_miner_seals_stale_total{job=~\"$job\",instance=~\"$instance\"}[5m])) * 60",
+     "expr": "sum(rate(spq_miner_proofs_total{job=~\"$job\",instance=~\"$instance\",outcome=\"refused\"}[5m])) * 60",
      "legendFormat": "stale",
      "refId": "B",
      "range": true,
@@ -1996,15 +1996,15 @@
   },
   {
    "type": "timeseries",
-   "title": "Wallet: time to inclusion",
-   "description": "From sending a payment to seeing it in a block, for wallets that report it. Empty without a wallet.",
+   "title": "Simulator: time to inclusion",
+   "description": "From sending a payment to seeing it in a block, as the transaction simulator (tx-simulator) sees it. Empty on a network without one.",
    "targets": [
     {
      "datasource": {
       "type": "prometheus",
       "uid": "${datasource}"
      },
-     "expr": "sum(rate(spq_wallet_inclusion_seconds_sum{job=~\"$job\",instance=~\"$instance\"}[15m])) / sum(rate(spq_wallet_inclusion_seconds_count{job=~\"$job\",instance=~\"$instance\"}[15m]))",
+     "expr": "sum(rate(spq_tx_simulator_inclusion_seconds_sum{job=~\"$job\",instance=~\"$instance\"}[15m])) / sum(rate(spq_tx_simulator_inclusion_seconds_count{job=~\"$job\",instance=~\"$instance\"}[15m]))",
      "legendFormat": "mean",
      "refId": "A",
      "range": true,
@@ -2015,7 +2015,7 @@
       "type": "prometheus",
       "uid": "${datasource}"
      },
-     "expr": "histogram_quantile(0.95, sum by (le) (rate(spq_wallet_inclusion_seconds_bucket{job=~\"$job\",instance=~\"$instance\"}[15m])))",
+     "expr": "histogram_quantile(0.95, sum by (le) (rate(spq_tx_simulator_inclusion_seconds_bucket{job=~\"$job\",instance=~\"$instance\"}[15m])))",
      "legendFormat": "p95",
      "refId": "B",
      "range": true,
@@ -2070,7 +2070,7 @@
   },
   {
    "type": "timeseries",
-   "title": "Wallet: payments",
+   "title": "Simulator: payments",
    "description": "Payments sent per minute, waiting for a block, and confirmed payments that a reorg took out.",
    "targets": [
     {
@@ -2078,7 +2078,7 @@
       "type": "prometheus",
       "uid": "${datasource}"
      },
-     "expr": "sum(rate(spq_wallet_txs_sent_total{job=~\"$job\",instance=~\"$instance\"}[5m])) * 60",
+     "expr": "sum(rate(spq_tx_simulator_txs_sent_total{job=~\"$job\",instance=~\"$instance\"}[5m])) * 60",
      "legendFormat": "sent/min",
      "refId": "A",
      "range": true,
@@ -2089,7 +2089,7 @@
       "type": "prometheus",
       "uid": "${datasource}"
      },
-     "expr": "sum(spq_wallet_txs_pending{job=~\"$job\",instance=~\"$instance\"})",
+     "expr": "sum(spq_tx_simulator_txs_pending{job=~\"$job\",instance=~\"$instance\"})",
      "legendFormat": "pending",
      "refId": "B",
      "range": true,
@@ -2100,7 +2100,7 @@
       "type": "prometheus",
       "uid": "${datasource}"
      },
-     "expr": "sum(increase(spq_wallet_txs_reverted_total{job=~\"$job\",instance=~\"$instance\"}[15m]))",
+     "expr": "sum(increase(spq_tx_simulator_txs_reverted_total{job=~\"$job\",instance=~\"$instance\"}[15m]))",
      "legendFormat": "reverted by reorgs (15 min)",
      "refId": "C",
      "range": true,

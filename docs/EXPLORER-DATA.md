@@ -1,6 +1,6 @@
 # Explorer data
 
-> **Current.** Applies to version 0.4. Format version 1: version 0.4 only added fields.
+> **Current.** Applies to version 0.5. Format version 1: versions 0.4 and 0.5 only added fields.
 
 The data behind Cumulo's Starknet L1 explorer. Until the public testnet, it comes from the daily devnet run ([`devnet-snapshot`](../.github/workflows/devnet-snapshot.yml)) and is replaced by each new run. From the testnet on, the same files will come from Cumulo's own node, so a page built on them keeps working.
 
@@ -50,7 +50,7 @@ The files are static JSON. `raw.githubusercontent.com` allows reads from other s
 |---|---|
 | `format_version` | `1`. A breaking change raises it |
 | `source` | `kind` (`devnet-daily` today), `description`, `upstream_commit`, `run` (duration and target interval), `generated_at` |
-| `network` | The node's `spq_getNetwork`: `network_id`, `genesis_hash`, `scheme`, `block_interval_secs`, `funded_accounts`, `api_version`… |
+| `network` | The node's `spq_getNetwork`: `network_id`, `genesis_hash`, `schemes` (wire IDs), `tx_versions`, `block_interval_secs`, `funded_accounts`, `api_version`… The exporter adds `scheme`, the names of the schemes |
 | `tip` | `hash`, `height`, `timestamp`, `next_base_price` |
 | `totals` | `blocks`, `transactions`, `transfers`, `accounts`, `volume`, `fees_burned`, `fees_priority`; `actions` (transactions by `action`); `delayed`: `requested`, `waiting`, `released`, `dropped` and `queued_volume` (still waiting at the end of the run) |
 | `health` | `interval_secs`, `reorgs`, `producers`, `arrival_secs`, `stale_rate`, `processes_at_top_agree` (same as in `health.json`) |
@@ -80,7 +80,8 @@ Each transaction:
 
 | Field | Content |
 |---|---|
-| `hash`, `sender`, `nonce`, `price`, `priority`, `transfers` (`recipient`, `amount`), `definition` | From the node. `definition` is the account's declaration, carried by its first transaction |
+| `hash`, `sender`, `nonce`, `price`, `priority`, `transfers` (`recipient`, `amount`), `metadata` | From the node. `metadata` is 32 bytes as hex that the sender may attach, `null` for none |
+| `definition` | Always `null` since version 0.5: transactions no longer carry an account declaration |
 | `action` | `transfers`, `change_definition` (a config change) or `alert` (raised by a watchtower). Only `transfers` has transfers |
 | `effect` | For transfers: `paid` in this block, or `delayed` (the sender's transfers wait); `null` for other actions |
 | `release_time` | For a delayed transfer, the release time the block queued it with |

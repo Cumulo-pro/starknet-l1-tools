@@ -2,7 +2,7 @@
 
 > **Current.** Applies to version 0.3.
 
-[`grafana/starknet-l1.json`](../grafana/starknet-l1.json) is a Grafana dashboard for Starknet L1 processes: producers, miners, relays and wallets. It reads the Prometheus metrics every process exposes with `--metrics-listen` (`spq_*`, documented upstream in [`docs/DEVNET.md`](https://github.com/starkware-libs/starknet-l1/blob/main/docs/DEVNET.md)). Nothing in it is specific to this repository: it works on any network the processes join.
+[`grafana/starknet-l1.json`](../grafana/starknet-l1.json) is a Grafana dashboard for Starknet L1 processes: producers, miners, relays and the transaction simulator. It reads the Prometheus metrics every process exposes with `--metrics-listen` (`spq_*`, documented upstream in [`docs/DEVNET.md`](https://github.com/starkware-libs/starknet-l1/blob/main/docs/DEVNET.md)). Nothing in it is specific to this repository: it works on any network the processes join.
 
 ## Import it
 
@@ -26,9 +26,7 @@ Tested with Grafana 13.4 and Prometheus 3.16.
 | Overview | Tip height, distinct tips, seconds since the last block, mean and target block interval, processes; reorgs, deepest reorg, stale seal rate, transactions, invalid signatures and blocks in the time range |
 | Chain | Height by process, block interval p50 and p95 against the target, interval distribution, blocks per minute, blocks by producer, difficulty, gas and base price at the tip |
 | Mining and forks | Hash rate per miner, seals sent and stale, reorgs and dropped blocks, distinct tips over time, the interval that difficulty and hash rate imply |
-
-A miner is no node and has no metrics endpoint: it mines on a producer's mining calls and prints a status line every few seconds. For the hash rate and seal panels, run an exporter of those lines beside each miner, such as [`scripts/miner_metrics.py`](../scripts/miner_metrics.py), and add it to Prometheus like any other process.
-| Transactions | Transactions per minute, pool and waiting cache, signatures verified per second, wallet time to inclusion and payments |
+| Transactions | Transactions per minute, pool and waiting cache, signatures verified per second, the transaction simulator's time to inclusion and payments |
 | Peer-to-peer | Peers, traffic by message, send wait p95 for block messages, handling time by message, messages per second |
 | Processes | Role, network, signature scheme, height, peers and uptime of each process |
 
@@ -40,7 +38,7 @@ The three figures the upstream design asks the testnet to measure first are in t
 
 The [`dashboard-preview`](../.github/workflows/dashboard-preview.yml) workflow runs on every change to `grafana/` and every Monday:
 
-1. It builds the newest upstream commit and starts the devnet of `scripts/devnet-snapshot.sh` (three producers, a miner on each one's mining calls, one wallet) with Prometheus and Grafana, from their official container images, on the runner.
+1. It builds the newest upstream commit and starts the devnet of `scripts/devnet-snapshot.sh` (three producers, a miner on each one's mining calls, the transaction simulator) with Prometheus and Grafana, from their official container images, on the runner.
 2. After the devnet has run for a while, [`check_queries.py`](../grafana/check_queries.py) sends every panel query to Prometheus and fails if one returns nothing, so a renamed upstream metric shows up as a failed run, not as an empty panel.
 3. [`screenshot.py`](../grafana/screenshot.py) takes screenshots in light and dark.
 4. A separate job publishes the screenshots and the check to `dashboard/` on the `data` branch.
