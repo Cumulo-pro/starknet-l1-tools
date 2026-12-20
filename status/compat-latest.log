@@ -4,14 +4,14 @@ info: downloading 5 components
 warn: the missing active toolchain `1.99.1-x86_64-unknown-linux-gnu` has been auto-installed
 warn: this might cause rustup commands to take longer time to finish than expected
 info: you may opt out with `RUSTUP_AUTO_INSTALL=0` or `rustup set auto-install disable`
-    Finished `release` profile [optimized] target(s) in 28.10s
-ok    every process answers on its metrics endpoint (producer-0=0 producer-1=1 tx-simulator=1 )
+    Finished `release` profile [optimized] target(s) in 38.22s
+ok    every process answers on its metrics endpoint (producer-0=0 producer-1=0 tx-simulator=0 )
 ok    the chain reaches height 10 on every process (producer-0 height=10 producer-1 height=10 tx-simulator height=10 )
-ok    the second producer's API passes its health check and names the tip (health check: HTTP 200; spq_getTip: {"jsonrpc":"2.0","id":1,"result":{"hash":"0x958c8c449f00779ee563ab28f6eace4cbf0722c3fb340bde10f99bbfe42b3ea8","height":"10","timestamp":"1797657440","next_base_price":"1"}})
-ok    the miner's proofs were accepted for the chain's blocks, which pay its producer (miner: hashes 74804284 | proofs accepted 10 refused 0 failed 0 | polls failed 0, producer-0 own blocks=10)
-ok    the transaction simulator's payments are included in blocks (tx-simulator sent=36 confirmed=32)
-ok    the transaction simulator's delayed payments wait for their release (waiting: tx-simulator 6)
+ok    the second producer's API passes its health check and names the head (health check: HTTP 200; spq_getHead: {"jsonrpc":"2.0","id":1,"result":{"hash":"0xfa866127661f6f568bae5a89f6119a7c8826587bc577f9a7a576758858d2c387","height":"10","timestamp":"1797769419","next_base_price":"1"}})
+ok    the miner's proofs were accepted for the chain's blocks, which pay its producer (miner: hashes 182801567 | proofs accepted 10 refused 0 failed 0 | polls failed 0, producer-0 own blocks=10)
+ok    the transaction simulator's payments are included in blocks (tx-simulator sent=59 confirmed=57)
+ok    the transaction simulator's delayed payments wait for their release (waiting: tx-simulator 13)
 ok    the transaction simulator's recovery is pending, signed by the guardian, and its key not yet in force (account 0x7a94c6aed15443acf563ba87c3422e2fa08d9388d51581043172e5987585d2df, recovery at nonce 1, nonce=2, pending triplet=1)
-ok    both producers are on the same tip (producer-0 height=10 tip=164430881267456, producer-1 height=10 tip=164430881267456)
+ok    both producers are on the same head (producer-0 height=10 head=275455062533663, producer-1 height=10 head=275455062533663)
 ok    no signature or block was judged invalid (invalid signatures and blocks on the 3 processes with metrics: 0)
 PASS
