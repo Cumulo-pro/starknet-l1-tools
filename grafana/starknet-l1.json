@@ -189,7 +189,7 @@
       "type": "prometheus",
       "uid": "${datasource}"
      },
-     "expr": "count(count by (spq_chain_tip_hash_prefix) (spq_chain_tip_hash_prefix{job=~\"$job\",instance=~\"$instance\"}))",
+     "expr": "count(count by (spq_chain_head_hash_prefix) (spq_chain_head_hash_prefix{job=~\"$job\",instance=~\"$instance\"}))",
      "legendFormat": "",
      "refId": "A",
      "range": false,
@@ -256,7 +256,7 @@
       "type": "prometheus",
       "uid": "${datasource}"
      },
-     "expr": "time() - max(spq_chain_tip_timestamp_seconds{job=~\"$job\",instance=~\"$instance\"})",
+     "expr": "time() - max(spq_chain_head_timestamp_seconds{job=~\"$job\",instance=~\"$instance\"})",
      "legendFormat": "",
      "refId": "A",
      "range": false,
@@ -1339,7 +1339,7 @@
       "type": "prometheus",
       "uid": "${datasource}"
      },
-     "expr": "max(spq_chain_tip_gas{job=~\"$job\",instance=~\"$instance\"})",
+     "expr": "max(spq_chain_head_gas_used{job=~\"$job\",instance=~\"$instance\"})",
      "legendFormat": "gas",
      "refId": "A",
      "range": true,
@@ -1350,7 +1350,7 @@
       "type": "prometheus",
       "uid": "${datasource}"
      },
-     "expr": "max(spq_chain_tip_base_price{job=~\"$job\",instance=~\"$instance\"})",
+     "expr": "max(spq_chain_head_base_price{job=~\"$job\",instance=~\"$instance\"})",
      "legendFormat": "base price",
      "refId": "B",
      "range": true,
@@ -1654,7 +1654,7 @@
       "type": "prometheus",
       "uid": "${datasource}"
      },
-     "expr": "count(count by (spq_chain_tip_hash_prefix) (spq_chain_tip_hash_prefix{job=~\"$job\",instance=~\"$instance\"}))",
+     "expr": "count(count by (spq_chain_head_hash_prefix) (spq_chain_head_hash_prefix{job=~\"$job\",instance=~\"$instance\"}))",
      "legendFormat": "distinct tips",
      "refId": "A",
      "range": true,
@@ -1859,8 +1859,8 @@
   },
   {
    "type": "timeseries",
-   "title": "Pool and waiting",
-   "description": "Transactions in each process's pool, and in its waiting cache (a nonce ahead of the account's).",
+   "title": "Pool",
+   "description": "Transactions in each process's pool, waiting for a block.",
    "targets": [
     {
      "datasource": {
@@ -1868,19 +1868,8 @@
       "uid": "${datasource}"
      },
      "expr": "spq_pool_txs{job=~\"$job\",instance=~\"$instance\"}",
-     "legendFormat": "pool {{instance}}",
+     "legendFormat": "{{instance}}",
      "refId": "A",
-     "range": true,
-     "instant": false
-    },
-    {
-     "datasource": {
-      "type": "prometheus",
-      "uid": "${datasource}"
-     },
-     "expr": "spq_waiting_txs{job=~\"$job\",instance=~\"$instance\"}",
-     "legendFormat": "waiting {{instance}}",
-     "refId": "B",
      "range": true,
      "instant": false
     }

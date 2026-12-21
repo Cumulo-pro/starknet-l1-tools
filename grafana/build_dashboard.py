@@ -129,10 +129,10 @@ def advance(h):
 # ---------------------------------------------------------------- Overview
 row("Overview")
 stat("Tip height", f"max(spq_chain_height{{{S}}})", 0, desc="Highest tip among the selected processes.")
-stat("Distinct tips", f"count(count by (spq_chain_tip_hash_prefix) (spq_chain_tip_hash_prefix{{{S}}}))", 4,
+stat("Distinct tips", f"count(count by (spq_chain_head_hash_prefix) (spq_chain_head_hash_prefix{{{S}}}))", 4,
      thresholds=[{"color": OLIVE, "value": None}, {"color": ORANGE, "value": 2}],
      desc="How many different tips the selected processes report. 1 means they agree; more is a fork in progress or a process falling behind.")
-stat("Since last block", f"time() - max(spq_chain_tip_timestamp_seconds{{{S}}})", 8, unit="s", decimals=0,
+stat("Since last block", f"time() - max(spq_chain_head_timestamp_seconds{{{S}}})", 8, unit="s", decimals=0,
      thresholds=[{"color": OLIVE, "value": None}, {"color": ORANGE, "value": 60}, {"color": RED, "value": 300}],
      desc="Seconds since the timestamp of the newest tip. Proof of work makes long gaps normal now and then; a gap that keeps growing is a stall.")
 stat("Mean block interval", f"sum(increase(spq_block_interval_seconds_sum{{{S}}}[$__range])) / sum(increase(spq_block_interval_seconds_count{{{S}}}[$__range]))",
@@ -182,8 +182,8 @@ advance(9)
 series("Difficulty", [target(f"max(spq_difficulty_hashes{{{S}}})", "expected hashes per block")], 0, w=12, h=7,
        unit="short", fill=0, desc="Expected hashes per block at the tip's target. It follows the hash rate to hold the interval.")
 series("Gas and base price at the tip", [
-    target(f"max(spq_chain_tip_gas{{{S}}})", "gas", "A"),
-    target(f"max(spq_chain_tip_base_price{{{S}}})", "base price", "B"),
+    target(f"max(spq_chain_head_gas_used{{{S}}})", "gas", "A"),
+    target(f"max(spq_chain_head_base_price{{{S}}})", "base price", "B"),
 ], 12, w=12, h=7, unit="short", fill=0, desc="Gas used by the tip block (left axis) and the base price it set (right axis).")
 panels[-1]["fieldConfig"]["overrides"] = [{"matcher": {"id": "byName", "options": "base price"},
                                            "properties": [{"id": "custom.axisPlacement", "value": "right"},
@@ -203,7 +203,7 @@ series("Reorgs and dropped blocks", [
     target(f"max(increase(spq_chain_blocks_dropped_total{{{S}}}[15m]))", "blocks dropped (15 min)", "B"),
 ], 16, w=8, draw="bars", fill=60, desc="Reorgs and the blocks they took out of the main chain, per 15 minutes, on the process that saw the most.")
 advance(8)
-series("Distinct tips over time", [target(f"count(count by (spq_chain_tip_hash_prefix) (spq_chain_tip_hash_prefix{{{S}}}))", "distinct tips")],
+series("Distinct tips over time", [target(f"count(count by (spq_chain_head_hash_prefix) (spq_chain_head_hash_prefix{{{S}}}))", "distinct tips")],
        0, w=12, h=7, fill=20, desc="1 when every selected process is on the same tip.")
 series("Expected interval from hash rate", [
     target(f"max(spq_difficulty_hashes{{{S}}}) / clamp_min(sum(rate(spq_miner_hashes_total{{{S}}}[5m])), 1)", "difficulty / hash rate", "A"),
@@ -215,10 +215,8 @@ advance(7)
 row("Transactions")
 series("Transactions per minute", [target(f"max(rate(spq_chain_txs_connected_total{{{S}}}[5m]) - rate(spq_chain_txs_disconnected_total{{{S}}}[5m])) * 60", "included/min")],
        0, w=8, desc="Transactions the main chain gained per minute, over 5 minutes.")
-series("Pool and waiting", [
-    target(f"spq_pool_txs{{{S}}}", "pool {{instance}}", "A"),
-    target(f"spq_waiting_txs{{{S}}}", "waiting {{instance}}", "B"),
-], 8, w=8, fill=0, desc="Transactions in each process's pool, and in its waiting cache (a nonce ahead of the account's).")
+series("Pool", [target(f"spq_pool_txs{{{S}}}", "{{instance}}")], 8, w=8, fill=0,
+       desc="Transactions in each process's pool, waiting for a block.")
 series("Signatures verified per second", [
     target(f"sum by (instance) (rate(spq_signatures_verified_total{{{S}}}[5m]))", "{{instance}}"),
 ], 16, w=8, unit="short", fill=0, desc="Hash-based transaction signatures verified per second, per process.")
