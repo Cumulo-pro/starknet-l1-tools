@@ -18,8 +18,9 @@ import urllib.request
 
 BATCH = 50
 
-# The signature schemes by the wire ID spq_getNetwork gives (ledger_core/src/authorization.rs).
-SCHEMES = {1: "SLH-DSA-SHA2-128s", 2: "SLH-BLAKE2s-128s", 3: "SLH-BLAKE2s-128f", 4: "SLH-DSA-SHA2-128f"}
+# The signature schemes by the name spq_getNetwork gives (ledger_core/src/authorization.rs).
+SCHEMES = {"slh_dsa_sha2_128s": "SLH-DSA-SHA2-128s", "slh_blake2s_128s": "SLH-BLAKE2s-128s",
+           "slh_blake2s_128f": "SLH-BLAKE2s-128f", "slh_dsa_sha2_128f": "SLH-DSA-SHA2-128f"}
 
 
 def call(url: str, payload):
@@ -41,20 +42,35 @@ def rpc(url: str, method: str, params=None):
     return answer["result"]
 
 
+def network_info(answer):
+    """spq_getNetwork's answer, with the names this repository's files use beside the node's.
+
+    The node writes every integer wider than 32 bits as a string; the ones here fit a number.
+    """
+    info = dict(answer)
+    for key in ("network_id", "block_interval_seconds", "max_future_timestamp_seconds", "funded_accounts"):
+        if info.get(key) is not None:
+            info[key] = int(info[key])
+    info["block_interval_secs"] = info["block_interval_seconds"]
+    info["scheme"] = ", ".join(SCHEMES.get(s, str(s)) for s in info["schemes"])
+    return info
+
+
 def fetch_blocks(url: str, tip: int):
     blocks = []
     for start in range(1, tip + 1, BATCH):
         heights = range(start, min(start + BATCH, tip + 1))
         batch = [
-            {"jsonrpc": "2.0", "id": h, "method": "spq_getBlock", "params": {"block_id": h}}
+            {"jsonrpc": "2.0", "id": h, "method": "spq_getBlock", "params": {"block_id": str(h)}}
             for h in heights
         ]
         for answer in sorted(call(url, batch), key=lambda a: a["id"]):
-            block = answer.get("result")
-            if block is None:
-                continue
-            block["tx_count"] = len(block.pop("tx_hashes", []) or [])
-            block.pop("transactions", None)
+            if "error" in answer:
+                raise RuntimeError(f"spq_getBlock {answer['id']}: {answer['error']}")
+            block = answer["result"]
+            block["height"], block["timestamp"] = int(block["height"]), int(block["timestamp"])
+            block["gas"] = int(block.pop("gas_used"))
+            block["tx_count"] = len(block.pop("tx_entries"))
             blocks.append(block)
     return blocks
 
@@ -77,9 +93,9 @@ def main() -> None:
     url, out_dir, commit = sys.argv[1], sys.argv[2], sys.argv[3]
     interval, duration, samples_path = int(sys.argv[4]), int(sys.argv[5]), sys.argv[6]
 
-    network = rpc(url, "spq_getNetwork")
-    network["scheme"] = ", ".join(SCHEMES.get(s, f"scheme {s}") for s in network["schemes"])
-    tip = rpc(url, "spq_getTip")
+    network = network_info(rpc(url, "spq_getNetwork"))
+    tip = rpc(url, "spq_getHead")
+    tip["height"] = int(tip["height"])
     blocks = fetch_blocks(url, tip["height"])
 
     timestamps = [b["timestamp"] for b in blocks]
@@ -96,7 +112,7 @@ def main() -> None:
             continue
         processes[name] = {
             "height": metric(sample, "spq_chain_height"),
-            "tip_hash_prefix": metric(sample, "spq_chain_tip_hash_prefix"),
+            "tip_hash_prefix": metric(sample, "spq_chain_head_hash_prefix"),
             "peers": metric(sample, "spq_peers"),
             "reorgs": metric(sample, "spq_chain_reorgs_total"),
             "blocks_dropped": metric(sample, "spq_chain_blocks_dropped_total"),

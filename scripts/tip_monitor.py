@@ -34,9 +34,14 @@ def rpc(url, method, params=None):
     return answer["result"]
 
 
+def numbers(answer):
+    """The answer with its height and timestamp, which the API writes as strings, as numbers."""
+    return answer | {"height": int(answer["height"]), "timestamp": int(answer["timestamp"])}
+
+
 def summary(block):
-    return {k: block[k] for k in ("hash", "height", "parent_hash", "timestamp", "reward_address", "gas")} | {
-        "tx_count": len(block.get("tx_hashes") or [])}
+    return {k: block[k] for k in ("hash", "height", "parent_hash", "timestamp", "reward_address")} | {
+        "gas": int(block["gas_used"]), "tx_count": len(block["tx_entries"])}
 
 
 def main() -> None:
@@ -49,21 +54,25 @@ def main() -> None:
     deadline = time.time() + seconds
     last = None
     while time.time() < deadline:
+        # A node that does not answer is asked again. An answer that is an error is not caught:
+        # it means the API changed, and a monitor that goes on would record nothing.
         try:
-            tip = rpc(url, "spq_getTip")
-        except Exception:
+            tip = numbers(rpc(url, "spq_getHead"))
+            changed = last is None or tip["hash"] != last["hash"]
+            if changed:
+                now = round(time.time(), 3)
+                # Walk back from the new tip until a block that is already on the observed chain.
+                added = []
+                block = numbers(rpc(url, "spq_getBlock", {"block_id": tip["hash"]}))
+                while main_chain.get(block["height"]) != block["hash"]:
+                    added.append(block)
+                    if block["height"] == 0:
+                        break
+                    block = numbers(rpc(url, "spq_getBlock", {"block_id": block["parent_hash"]}))
+        except OSError:
             time.sleep(poll)
             continue
-        if last is None or tip["hash"] != last["hash"]:
-            now = round(time.time(), 3)
-            # Walk back from the new tip until a block that is already on the observed chain.
-            added = []
-            block = rpc(url, "spq_getBlock", {"block_id": tip["hash"]})
-            while block is not None and main_chain.get(block["height"]) != block["hash"]:
-                added.append(block)
-                if block["height"] == 0:
-                    break
-                block = rpc(url, "spq_getBlock", {"block_id": block["parent_hash"]})
+        if changed:
             fork_height = added[-1]["height"] - 1 if added else tip["height"]
             dropped = [summaries.get(h_hash, {"hash": h_hash, "height": h})
                        for h, h_hash in sorted(main_chain.items()) if h > fork_height]

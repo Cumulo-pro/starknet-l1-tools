@@ -164,11 +164,37 @@ names+=(tip-monitor)
 
 samples="$out_dir/metrics-samples.jsonl"
 : >"$samples"
+
+# The export is read from producer-0's API: the blocks and the summary, then the explorer data
+# (docs/EXPLORER-DATA.md).
+export_run() { # export_run <run dir>
+    local log="$out_dir/logs/export.log"
+    {
+        python3 -I "$script_dir/export_chain.py" "http://127.0.0.1:$api_port/v0" "$1" "$commit" \
+            "$interval" "$duration" "$1/metrics-samples.jsonl" &&
+            python3 -I "$script_dir/export_explorer.py" "http://127.0.0.1:$api_port/v0" "$1" "$commit"
+    } >"$log" 2>&1 || fail_process export "failed"
+}
+
+# The upstream API changes often. A rehearsal of the export after the first minute tells at once,
+# not after the whole run, that it no longer matches these scripts.
+rehearsed=
+rehearse() {
+    local dir="$cookie_dir/rehearsal"
+    mkdir -p "$dir"
+    cp "$samples" "$out_dir/reorgs.jsonl" "$out_dir/seen.jsonl" "$dir/"
+    export_run "$dir"
+    rm -rf "$dir"
+    rehearsed=1
+    echo "export rehearsed"
+}
+
 started=$SECONDS
 while [ $((SECONDS - started)) -lt "$duration" ]; do
     sleep "$sample_secs"
     for i in "${!pids[@]}"; do
-        [ "${names[$i]}" = tip-monitor ] && continue
+        # The tip monitor ends by itself with the sampling.
+        [ "${names[$i]}" = tip-monitor ] && [ $((SECONDS - started)) -ge $((duration - 5)) ] && continue
         if ! kill -0 "${pids[$i]}" 2>/dev/null; then
             fail_process "${names[$i]}" "exited early"
         fi
@@ -179,14 +205,14 @@ while [ $((SECONDS - started)) -lt "$duration" ]; do
                 >>"$samples" || true
     done
     echo "t=$((SECONDS - started))s sampled"
+    if [ -z "$rehearsed" ] && [ $((SECONDS - started)) -ge 60 ]; then
+        rehearse
+    fi
 done
 
-# The export is read while the network still runs, from producer-0's API.
-python3 -I "$script_dir/export_chain.py" "http://127.0.0.1:$api_port/v0" "$out_dir" "$commit" \
-    "$interval" "$duration" "$samples"
-
-# The explorer data (docs/EXPLORER-DATA.md), read from producer-0's API while it still runs.
-python3 -I "$script_dir/export_explorer.py" "http://127.0.0.1:$api_port/v0" "$out_dir" "$commit"
+# The network still runs.
+export_run "$out_dir"
+cat "$out_dir/logs/export.log"
 
 height=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["chain"]["height"])' \
     "$out_dir/summary.json")

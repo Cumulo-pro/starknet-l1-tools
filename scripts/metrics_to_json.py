@@ -10,7 +10,7 @@ import sys
 
 TRACKED = (
     "spq_chain_height",
-    "spq_chain_tip_hash_prefix",
+    "spq_chain_head_hash_prefix",
     "spq_chain_reorgs_total",
     "spq_chain_blocks_dropped_total",
     "spq_chain_reorg_max_depth",

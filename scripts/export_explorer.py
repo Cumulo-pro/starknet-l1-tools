@@ -8,9 +8,11 @@ reorgs.jsonl and seen.jsonl. Writes <run dir>/explorer/.
 Per-transaction gas is not in the API. It is computed with the node's gas schedule
 (ledger_core/src/gas.rs) and checked against each block's gas, which the API gives and which is
 the sum of its transactions' gas: a block whose transactions do not add up to it is marked
-"gas_exact": false. A config change's gas depends on the change, which the API does not show, so
-it is what is left of the block's gas; with two or more in one block they share it and the block
-is not exact.
+"gas_exact": false.
+
+The files keep the names they had before the node renamed its own (docs/EXPLORER-DATA.md lists
+them): "transfers" and "change_definition" are the node's "transfer" and "change_policy", and an
+account's "config" is its policy.
 
 Transfers either pay in their block or wait (an account with a transfer delay): a delayed transfer
 pays its fee in the block that includes it and moves its amounts in the block whose release phase
@@ -31,20 +33,32 @@ HISTORY_CAP = 200  # newest entries kept per account
 RECENT = 25  # blocks and transactions on the home page
 BATCH = 50  # the API's batch limit
 
-# Gas schedule of the node (ledger_core/src/gas.rs and transaction_kinds.rs) at the commit this
+# Gas schedule of the node (ledger_core/src/gas.rs and transaction.rs) at the commit this
 # repository was last checked against. The check against block gas tells when it changes.
 SIGNATURE_GAS = 50_000
 BALANCE_CHANGE_GAS = 500
 BODY_BYTE_GAS = 16
 RECORD_CREATE_GAS = 20_000
 DELAYED_ROW_GAS = 20_000
-# An action body: version 1, network 8, sender 32, nonce 8, price 16, priority 16, signer set 1,
-# action tag 1; then the payload; then the metadata flag 1.
-ACTION_BODY_FIXED_BYTES = 84
+POLICY_BYTE_GAS = 64
+# A body: version 1, sender 32, nonce 8, price 16, priority 16, action tag 1; then the payload;
+# then the metadata flag 1.
+BODY_FIXED_BYTES = 75
 METADATA_BYTES = 32
+TRIPLET_INDEX_BYTES = 1
 TRANSFERS_COUNT_BYTES = 1
 TRANSFER_BYTES = 48
 ALERT_PAYLOAD_BYTES = 1
+DIGEST_BYTES = 32
+
+# The node's names of the actions, and the names these files have used since version 0.4.
+ACTIONS = {"transfer": "transfers", "change_policy": "change_definition", "alert": "alert"}
+# The node's names of the delays, in seconds (ledger_core/src/delay.rs).
+DELAYS = {"zero": 0, "ten_minutes": 600, "thirty_minutes": 1_800, "two_hours": 7_200, "six_hours": 21_600,
+          "one_day": 86_400, "two_days": 172_800, "four_days": 345_600, "one_week": 604_800,
+          "two_weeks": 1_209_600, "four_weeks": 2_419_200, "eight_weeks": 4_838_400}
+# The rule of an account that never changed its policy: its one key, at once.
+INITIAL_RULES = [{"guardian_required": False, "owner_threshold": 1, "delay": "zero"}]
 
 OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
@@ -60,7 +74,7 @@ def batch(url, method, params_list):
     out = []
     for start in range(0, len(params_list), BATCH):
         part = params_list[start:start + BATCH]
-        answers = call(url, [{"jsonrpc": "2.0", "id": i, "method": method, "params": p}
+        answers = call(url, [{"jsonrpc": "2.0", "id": i, "method": method} | ({"params": p} if p else {})
                              for i, p in enumerate(part)])
         by_id = {a["id"]: a for a in answers}
         for i in range(len(part)):
@@ -71,24 +85,54 @@ def batch(url, method, params_list):
     return out
 
 
-def tx_gas(tx, signatures, created):
-    """Gas of a transfers or alert action (gas.rs, action_gas); None for a config change.
+def policy_bytes(policy):
+    """Bytes of an encoded policy (account_policy.rs, encoded_len)."""
+    slots = sum(1 for key in policy["keys"] for slot in key if slot is not None)
+    rows = len(policy["transfer_triplets"]) + len(policy["change_policy_triplets"])
+    addresses = (policy["guardian"] is not None) + len(policy["watchers"])
+    thresholds = (policy["threshold_as_guardian"] is not None) + (policy["threshold_as_watcher"] is not None)
+    return 7 + len(policy["keys"]) + slots * (1 + DIGEST_BYTES) + rows * 3 + addresses * DIGEST_BYTES + thresholds
 
-    signatures: required signatures (the owner's threshold, plus the guardian's when it signs).
+
+def tx_gas(tx, created):
+    """Gas of a transaction (gas.rs, action_gas).
+
     created: records the transaction creates (paid) or pays for (delayed).
     """
-    action = tx.get("action", "transfers")
-    if action == "change_definition":
-        return None
-    n = len(tx["transfers"])
-    payload = TRANSFERS_COUNT_BYTES + n * TRANSFER_BYTES if action == "transfers" else ALERT_PAYLOAD_BYTES
-    body = ACTION_BODY_FIXED_BYTES + payload + (METADATA_BYTES if tx.get("metadata") else 0)
-    gas = signatures * SIGNATURE_GAS + body * BODY_BYTE_GAS + BALANCE_CHANGE_GAS
-    if action == "transfers":
-        gas += n * BALANCE_CHANGE_GAS + created * RECORD_CREATE_GAS
-        if tx.get("effect") == "delayed":
-            gas += DELAYED_ROW_GAS
-    return gas
+    n, effect_gas = len(tx["transfers"]), 0
+    if tx["action"] == "transfers":
+        payload = TRIPLET_INDEX_BYTES + TRANSFERS_COUNT_BYTES + n * TRANSFER_BYTES
+        effect_gas = n * BALANCE_CHANGE_GAS + created * RECORD_CREATE_GAS
+        if tx["effect"] == "delayed":
+            effect_gas += DELAYED_ROW_GAS
+    elif tx["action"] == "change_definition":
+        policy = policy_bytes(tx["proposed_policy"])
+        payload = TRIPLET_INDEX_BYTES + policy
+        effect_gas = policy * POLICY_BYTE_GAS
+    else:
+        payload = ALERT_PAYLOAD_BYTES
+    body = BODY_FIXED_BYTES + payload + (METADATA_BYTES if tx["metadata"] else 0)
+    return tx["signatures"] * SIGNATURE_GAS + body * BODY_BYTE_GAS + BALANCE_CHANGE_GAS + effect_gas
+
+
+def read_tx(entry):
+    """A block's entry, flat and with numbers where the node writes strings that fit one."""
+    body = entry["body"]
+    if body is None:
+        raise RuntimeError(f"the node does not hold the body of {entry['tx_hash']}")
+    if body["action"] not in ACTIONS:
+        raise RuntimeError(f"unknown action {body['action']!r}")
+    owner, guardian = len(entry["sender_signers"]), len(entry["guardian_signers"])
+    return {"hash": entry["tx_hash"], "sender": body["sender"], "nonce": int(body["nonce"]),
+            "price": body["price"], "priority": body["priority"], "action": ACTIONS[body["action"]],
+            "transfers": body.get("transfers") or [], "proposed_policy": body.get("proposed_policy"),
+            "metadata": body["metadata"], "effect": entry.get("effect"), "signatures": owner + guardian,
+            "signed_by": {"owner": owner > 0, "guardian": guardian > 0}}
+
+
+def read_block(block):
+    return block | {"height": int(block["height"]), "timestamp": int(block["timestamp"]),
+                    "gas": int(block["gas_used"]), "txs": [read_tx(e) for e in block["tx_entries"]]}
 
 
 def priority_per_gas(price, priority, base):
@@ -109,31 +153,44 @@ def read_jsonl(path):
         return [json.loads(line) for line in f if line.strip()]
 
 
-def threshold_of(state):
-    in_force = ((state or {}).get("config") or {}).get("in_force") or {}
-    return in_force.get("threshold") or 1
-
-
 def config_summary(state):
-    config = state.get("config")
-    if not config:
+    """The account's policy, or None while it has the initial one and no change pending."""
+    policy, pending = state["policy_state"]["in_force"], state["policy_state"]["pending_change"]
+    if policy is None and pending is None:
         return None
-    in_force = config.get("in_force") or {}
-    pending = config.get("pending_change")
+    policy = policy or {"keys": [None], "transfer_triplets": INITIAL_RULES,
+                        "change_policy_triplets": INITIAL_RULES, "guardian": None, "watchers": []}
+
+    def rules(rows):
+        return [{"owner_signatures": r["owner_threshold"], "guardian": r["guardian_required"],
+                 "delay_seconds": DELAYS[r["delay"]]} for r in rows]
+
+    transfers, changes = rules(policy["transfer_triplets"]), rules(policy["change_policy_triplets"])
+    owner_alone = [r["delay_seconds"] for r in changes if not r["guardian"]]
+    guardian_alone = [r["delay_seconds"] for r in changes if r["owner_signatures"] == 0]
     return {
-        "keys": len(in_force.get("key_hashes") or []),
-        "threshold": in_force.get("threshold"),
-        "transfer_delay_seconds": in_force.get("transfer_delay_seconds"),
-        "owner_delay_seconds": in_force.get("owner_delay_seconds"),
-        "recovery_delay_seconds": in_force.get("recovery_delay_seconds"),
-        "guardian": in_force.get("guardian"),
-        "watchtowers": in_force.get("watchtowers") or [],
-        "cancel_count": config.get("cancel_count", 0),
+        "keys": len(policy["keys"]),
+        "threshold": transfers[0]["owner_signatures"],
+        "transfer_delay_seconds": transfers[0]["delay_seconds"],
+        "owner_delay_seconds": owner_alone[0] if owner_alone else None,
+        "recovery_delay_seconds": guardian_alone[0] if guardian_alone else None,
+        "guardian": policy["guardian"],
+        "watchtowers": policy["watchers"],
+        "transfer_rules": transfers,
+        "change_rules": changes,
+        "cancel_count": 0,
         "pending_change": None if not pending else {
-            "signer_set": pending.get("signer_set"), "requested_at": pending.get("requested_at"),
-            "own_due_time": pending.get("own_due_time")},
-        "transfers_blocked": config.get("transfers_blocked", False),
+            "signer_set": None, "requested_at": int(pending["requested_at"]),
+            "own_due_time": int(pending["own_due_at"]),
+            "expected_activation_at": int(pending["expected_activation_at"])},
+        "transfers_blocked": False,
     }
+
+
+def alert_summary(state):
+    alert = state["alert"]
+    return None if alert is None else {"level_seconds": DELAYS[alert["level"]],
+                                       "raised_at": int(alert["level_set_at"])}
 
 
 def new_account(addr, height):
@@ -149,33 +206,17 @@ def main() -> None:
         run_summary = json.load(f)
     with open(os.path.join(run_dir, "network.json")) as f:
         network = json.load(f)
-    tip = call(url, {"jsonrpc": "2.0", "id": 1, "method": "spq_getTip"})["result"]
+    tip = batch(url, "spq_getHead", [{}])[0]
+    tip["height"], tip["timestamp"] = int(tip["height"]), int(tip["timestamp"])
     seen_at = {s["hash"]: s["seen_at"] for s in read_jsonl(os.path.join(run_dir, "seen.jsonl"))}
 
-    raw = batch(url, "spq_getBlock", [{"block_id": h, "bodies": True, "releases": True}
-                                      for h in range(0, tip["height"] + 1)])
+    raw = [read_block(b) for b in batch(url, "spq_getBlock", [
+        {"block_id": str(h), "bodies": True, "releases": True} for h in range(0, tip["height"] + 1)])]
 
-    # Every account the run touched, and the guardians of those with one, read at the tip: the
-    # balance, the nonce and the config, whose thresholds give the signatures each action needs.
-    touched = set()
-    for block in raw:
-        for tx in block.get("transactions") or []:
-            touched.add(tx["sender"])
-            touched.update(t["recipient"] for t in tx["transfers"])
-    states = dict(zip(sorted(touched), batch(url, "spq_getAccount", [{"address": a} for a in sorted(touched)])))
-    guardians = {((s.get("config") or {}).get("in_force") or {}).get("guardian") for s in states.values()}
-    missing = sorted(g for g in guardians if g and g not in states)
-    states.update(zip(missing, batch(url, "spq_getAccount", [{"address": a} for a in missing])))
-
-    def signatures(tx, keys):
-        owner_signed = keys.get("owner") is not None if keys else True
-        guardian_signed = keys.get("guardian") is not None if keys else False
-        state = states.get(tx["sender"])
-        n = threshold_of(state) if owner_signed else 0
-        if guardian_signed:
-            guardian = ((state or {}).get("config") or {}).get("in_force", {}).get("guardian")
-            n += threshold_of(states.get(guardian))
-        return n
+    # Where each delayed transfer stands: its last release time, and why it was dropped.
+    waits = [tx["hash"] for block in raw for tx in block["txs"] if tx["effect"] == "delayed"]
+    status_of = {h: s["delayed"] for h, s in zip(waits, batch(
+        url, "spq_getTransactionStatus", [{"hash": h} for h in waits])) if s.get("delayed")}
 
     known = set()  # addresses with a record, as far as this run shows
     accounts = {}
@@ -194,17 +235,17 @@ def main() -> None:
     for block in raw:
         base = int(block["base_price"])
         height = block["height"]
-        txs = block.get("transactions") or []
-        key_hashes = block.get("tx_key_hashes") or [None] * len(txs)
+        txs = block["txs"]
 
         # The release phase runs before the block's transactions.
         releases, released_volume = [], 0
-        for rel in block.get("releases") or []:
-            entry = {"hash": rel["hash"], "sender": rel["sender"], "outcome": rel["outcome"],
-                     "reason": rel.get("reason"), "release_time": rel.get("release_time"), "amount": None}
-            req = delayed.get(rel["hash"])
+        for rel in block["releases"] or []:
+            last = status_of.get(rel["tx_hash"]) or {}
+            entry = {"hash": rel["tx_hash"], "sender": None, "outcome": rel["outcome"],
+                     "reason": last.get("reason"), "release_time": None, "amount": None}
+            req = delayed.get(rel["tx_hash"])
             if req is not None:
-                entry["amount"] = req["amount"]
+                entry["sender"], entry["amount"] = req["sender"], req["amount"]
                 state = req["delayed"]
                 if rel["outcome"] == "released":
                     state.update(state="released", height=height)
@@ -221,11 +262,8 @@ def main() -> None:
                                                 "amount": t["amount"], "fee": "0",
                                                 "counterparties": [req["sender"]], "kind": "release"})
                         known.add(t["recipient"])
-                elif rel["outcome"] == "rescheduled":
-                    state["release_time"] = rel.get("release_time")
-                    state["rescheduled"] = state.get("rescheduled", 0) + 1
                 elif rel["outcome"] == "dropped":
-                    state.update(state="dropped", reason=rel.get("reason"), height=height)
+                    state.update(state="dropped", reason=entry["reason"], height=height)
             releases.append(entry)
 
         # Records each transaction creates (paid) or pays for (delayed): recipients never seen
@@ -241,56 +279,39 @@ def main() -> None:
                     created += 1
                     seen_here.add(r)
             guesses.append(created)
-        sigs = [signatures(tx, keys) for tx, keys in zip(txs, key_hashes)]
-        unknown = [i for i, tx in enumerate(txs) if tx.get("action", "transfers") == "change_definition"]
-        known_ids = [i for i in range(len(txs)) if i not in unknown]
-        zero = sum(tx_gas(txs[i], sigs[i], 0) for i in known_ids)
-        with_guesses = sum(tx_gas(txs[i], sigs[i], guesses[i]) for i in known_ids)
-        created_list = list(guesses)
-        if not unknown:
-            extra = block["gas"] - zero
-            if extra % RECORD_CREATE_GAS == 0 and extra // RECORD_CREATE_GAS == sum(guesses):
-                exact = True
-            elif extra == 0:
-                created_list, exact = [0] * len(txs), True
-            else:
-                exact = False
-            residual_each = None
-        else:
-            left = block["gas"] - with_guesses
-            exact = len(unknown) == 1 and left > 0
-            residual_each = left // len(unknown) if left > 0 else 0
+        extra = block["gas"] - sum(tx_gas(tx, 0) for tx in txs)
+        created_list, exact = guesses, extra == sum(guesses) * RECORD_CREATE_GAS
+        if not exact and extra == 0:
+            created_list, exact = [0] * len(txs), True
         if not exact:
             gas_mismatches += 1
         known |= seen_here
 
         out_txs, burned_total, prio_total, paid_volume, queued_volume, transfers_count = [], 0, 0, 0, 0, 0
         for pos, (tx, created) in enumerate(zip(txs, created_list)):
-            action = tx.get("action", "transfers")
-            actions[action] = actions.get(action, 0) + 1
-            gas = residual_each if pos in unknown else tx_gas(tx, sigs[pos], created)
+            action, effect = tx["action"], tx["effect"]
+            actions[action] += 1
+            gas = tx_gas(tx, created)
             p = priority_per_gas(int(tx["price"]), int(tx["priority"]), base)
             burned, prio = gas * base, gas * p
             amount = sum(int(t["amount"]) for t in tx["transfers"])
-            effect = tx.get("effect") or ("paid" if action == "transfers" and "action" not in tx else None)
             burned_total += burned
             prio_total += prio
             transfers_count += len(tx["transfers"])
-            keys = key_hashes[pos] or {}
+            release_at = (status_of.get(tx["hash"]) or {}).get("release_at")
+            release_time = int(release_at) if release_at is not None else None
             entry = {
                 "hash": tx["hash"], "position": pos, "sender": tx["sender"], "nonce": tx["nonce"],
                 "price": tx["price"], "priority": tx["priority"], "gas": gas, "records_created": created,
                 "fee_burned": str(burned), "fee_priority": str(prio), "fee_total": str(burned + prio),
                 "amount": str(amount), "transfers": tx["transfers"], "definition": None,
-                "metadata": tx.get("metadata"),
-                "action": action, "effect": effect, "release_time": tx.get("release_time"),
-                "signed_by": {"owner": keys.get("owner") is not None if keys else True,
-                              "guardian": keys.get("guardian") is not None},
-                "gas_derived": pos in unknown,
+                "metadata": tx["metadata"],
+                "action": action, "effect": effect, "release_time": release_time,
+                "signed_by": tx["signed_by"], "gas_derived": False,
             }
             if effect == "delayed":
                 entry["delayed"] = {"state": "waiting", "reason": None,
-                                    "release_time": tx.get("release_time"), "height": None}
+                                    "release_time": release_time, "height": None}
                 delayed[tx["hash"]] = entry
                 queued_volume += amount
             elif effect == "paid":
@@ -334,19 +355,16 @@ def main() -> None:
             "queued_volume": str(queued_volume), "released_volume": str(released_volume),
             "fees_burned": str(burned_total), "fees_priority": str(prio_total),
             "tx_list_commitment": block["tx_list_commitment"],
-            "release_commitment": block.get("release_commitment"),
+            "release_commitment": block["release_commitment"],
             "releases": releases, "transactions": out_txs,
         })
 
     # Balances, nonces and configs at the tip, for every account the run touched.
-    for addr, acct in accounts.items():
-        state = states.get(addr)
-        if state is None:
-            state = call(url, {"jsonrpc": "2.0", "id": 1, "method": "spq_getAccount",
-                               "params": {"address": addr}})["result"]
-        acct["balance"], acct["nonce"], acct["exists"] = state["balance"], state["nonce"], state["exists"]
+    states = batch(url, "spq_getAccount", [{"address": a} for a in accounts])
+    for (addr, acct), state in zip(accounts.items(), states):
+        acct["balance"], acct["nonce"], acct["exists"] = state["balance"], int(state["nonce"]), state["exists"]
         acct["config"] = config_summary(state)
-        acct["alert"] = state.get("alert")
+        acct["alert"] = alert_summary(state)
         acct["delayed_waiting"] = sum(1 for d in delayed.values()
                                       if d["sender"] == addr and d["delayed"]["state"] == "waiting")
 
@@ -478,7 +496,7 @@ def main() -> None:
                    "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())},
         "network": network,
         "tip": {"hash": tip["hash"], "height": tip["height"], "timestamp": tip["timestamp"],
-                "next_base_price": tip.get("next_base_price")},
+                "next_base_price": tip["next_base_price"]},
         "totals": totals,
         "health": {k: health[k] for k in ("interval_secs", "reorgs", "producers", "arrival_secs", "processes_at_top_agree")}
                   | {"stale_rate": (run_summary.get("mining") or {}).get("stale_rate")},
