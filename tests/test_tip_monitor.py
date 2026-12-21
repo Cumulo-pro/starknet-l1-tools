@@ -20,8 +20,8 @@ def h(name):
 
 
 def block(name, height, parent):
-    return {"hash": h(name), "height": height, "parent_hash": h(parent) if parent else h("none"),
-            "timestamp": 1000 + height, "reward_address": h("p"), "gas": 0, "tx_hashes": []}
+    return {"hash": h(name), "height": str(height), "parent_hash": h(parent) if parent else h("none"),
+            "timestamp": str(1000 + height), "reward_address": h("p"), "gas_used": "0", "tx_entries": []}
 
 
 # Chain A: g-a1-a2-a3, then chain B from a1: b2-b3-b4 replaces a2-a3.
@@ -35,7 +35,7 @@ state = {"tip": 0}
 class Node(BaseHTTPRequestHandler):
     def do_POST(self):
         req = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-        if req["method"] == "spq_getTip":
+        if req["method"] == "spq_getHead":
             b = BLOCKS[TIPS[state["tip"]]]
             result = {"hash": b["hash"], "height": b["height"], "timestamp": b["timestamp"]}
         else:
