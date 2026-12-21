@@ -2,7 +2,7 @@
 
 <img src="assets/banner.png" alt="starknet-l1-tools: open tooling for Starknet L1 operators, by Cumulo" width="100%">
 
-![Version](https://img.shields.io/badge/version-0.5-FFA500?labelColor=321A0C)
+![Version](https://img.shields.io/badge/version-0.6-FFA500?labelColor=321A0C)
 ![Upstream](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FCumulo-pro%2Fstarknet-l1-tools%2Fdata%2Fstatus%2Fcompat.json)
 ![Grafana](https://img.shields.io/badge/Grafana-13.4-606C37?labelColor=321A0C)
 ![Runs on](https://img.shields.io/badge/runs%20on-GitHub%20Actions-606C37?labelColor=321A0C)
@@ -22,7 +22,8 @@ What changes in each version, newest first.
 
 | Version | Date | In short |
 |---|---|---|
-| **0.5** (current) | 18 December 2026 | Follows the separate `spq-miner` and `tx-simulator` programs, the new metric names and the shorter transaction encoding |
+| **0.6** (current) | 21 December 2026 | Follows the reworked upstream API (head, policies, integers as strings) and rehearses the export after a minute |
+| 0.5 | 18 December 2026 | Follows the separate `spq-miner` and `tx-simulator` programs, the new metric names and the shorter transaction encoding |
 | 0.4 | 15 December 2026 | Miners on the producers' mining calls, and delayed transfers, config changes and alerts in the explorer data |
 | 0.3.1 | 11 December 2026 | Dashboard fixes after the first preview on a runner |
 | 0.3 | 11 December 2026 | Explorer data: blocks, transactions, accounts, reorgs and network health from every daily run |
@@ -30,6 +31,22 @@ What changes in each version, newest first.
 | 0.1 | 10 December 2026 | Upstream compatibility check and daily devnet snapshot |
 
 <details open>
+<summary><b>Version 0.6 (21 December 2026)</b></summary>
+
+Follows upstream commit `00d34a7`, where the API was reworked: `spq_getTip` is `spq_getHead`, integers wider than 32 bits are strings, and an account has a policy made of rules.
+
+**🔼 Improved**
+- [`export_chain.py`](scripts/export_chain.py), [`export_explorer.py`](scripts/export_explorer.py) and [`tip_monitor.py`](scripts/tip_monitor.py) read the new API. The published files keep their field names.
+- The gas of a config change is now computed like any other: the API shows the change and every key that signed.
+- Dashboard: the `spq_chain_head_*` metrics. The waiting cache is gone upstream, so its line is gone too.
+- [`devnet-snapshot.sh`](scripts/devnet-snapshot.sh) rehearses the export after the first minute, so an API change is reported at once instead of after the whole run.
+
+**➕ Added**
+- Explorer data: `transfer_rules` and `change_rules` of an account's config. Format version 1.
+
+</details>
+
+<details>
 <summary><b>Version 0.5 (18 December 2026)</b></summary>
 
 Follows upstream commit `ab3dfac`, where the miner is a program of its own and the devnet's wallet is the transaction simulator.
