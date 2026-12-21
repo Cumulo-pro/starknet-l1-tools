@@ -1,5 +1,5 @@
 {
- "queries": 48,
+ "queries": 47,
  "empty": 0,
  "results": [
   {
@@ -220,15 +220,8 @@
    "error": null
   },
   {
-   "panel": "Pool and waiting",
+   "panel": "Pool",
    "ref": "A",
-   "series": 4,
-   "ok": true,
-   "error": null
-  },
-  {
-   "panel": "Pool and waiting",
-   "ref": "B",
    "series": 4,
    "ok": true,
    "error": null
@@ -292,7 +285,7 @@
   {
    "panel": "Send wait p95 for block messages",
    "ref": "A",
-   "series": 2,
+   "series": 1,
    "ok": true,
    "error": null
   },
