@@ -1,6 +1,6 @@
 # Explorer data
 
-> **Current.** Applies to version 0.5. Format version 1: versions 0.4 and 0.5 only added fields.
+> **Current.** Applies to version 0.6. Format version 1. The node renamed much of its API in December 2026; these files keep their names, and what changed is marked "since 0.6".
 
 The data behind Cumulo's Starknet L1 explorer. Until the public testnet, it comes from the daily devnet run ([`devnet-snapshot`](../.github/workflows/devnet-snapshot.yml)) and is replaced by each new run. From the testnet on, the same files will come from Cumulo's own node, so a page built on them keeps working.
 
@@ -50,7 +50,7 @@ The files are static JSON. `raw.githubusercontent.com` allows reads from other s
 |---|---|
 | `format_version` | `1`. A breaking change raises it |
 | `source` | `kind` (`devnet-daily` today), `description`, `upstream_commit`, `run` (duration and target interval), `generated_at` |
-| `network` | The node's `spq_getNetwork`: `network_id`, `genesis_hash`, `schemes` (wire IDs), `tx_versions`, `block_interval_secs`, `funded_accounts`, `api_version`… The exporter adds `scheme`, the names of the schemes |
+| `network` | The node's `spq_getNetwork`: `network_id`, `genesis_hash`, `schemes` (names since 0.6, wire IDs before), `tx_versions`, `block_interval_seconds` (also as `block_interval_secs`), `funded_accounts`, `api_version`… The exporter adds `scheme`, the names of the schemes |
 | `tip` | `hash`, `height`, `timestamp`, `next_base_price` |
 | `totals` | `blocks`, `transactions`, `transfers`, `accounts`, `volume`, `fees_burned`, `fees_priority`; `actions` (transactions by `action`); `delayed`: `requested`, `waiting`, `released`, `dropped` and `queued_volume` (still waiting at the end of the run) |
 | `health` | `interval_secs`, `reorgs`, `producers`, `arrival_secs`, `stale_rate`, `processes_at_top_agree` (same as in `health.json`) |
@@ -72,7 +72,7 @@ The files are static JSON. `raw.githubusercontent.com` allows reads from other s
 | `tx_count`, `transfer_count` | Transactions and transfers |
 | `volume` | Amount moved in the block: transfers paid in it and delayed transfers it released |
 | `released_volume`, `queued_volume` | Amount released from earlier requests; amount requested here that waits |
-| `releases` | What the block's release phase did, before its transactions: `hash` (of the request), `sender`, `outcome` (`released`, `rescheduled` or `dropped`), `reason` (`canceled` or `insufficient_funds` when dropped), `release_time` (the new one when rescheduled), `amount` |
+| `releases` | What the block's release phase did, before its transactions: `hash` (of the request), `sender`, `outcome` (`released` or `dropped`; until 0.5 also `rescheduled`), `reason` (`canceled` or `insufficient_funds` when dropped), `release_time` (`null` since 0.6), `amount` |
 | `fees_burned`, `fees_priority` | Base fee burned and priority fees paid to the producer |
 | `transactions` | In block order, see below |
 
@@ -82,14 +82,14 @@ Each transaction:
 |---|---|
 | `hash`, `sender`, `nonce`, `price`, `priority`, `transfers` (`recipient`, `amount`), `metadata` | From the node. `metadata` is 32 bytes as hex that the sender may attach, `null` for none |
 | `definition` | Always `null` since version 0.5: transactions no longer carry an account declaration |
-| `action` | `transfers`, `change_definition` (a config change) or `alert` (raised by a watchtower). Only `transfers` has transfers |
+| `action` | `transfers`, `change_definition` (a config change, the node's `change_policy`) or `alert` (raised by a watchtower). Only `transfers` has transfers |
 | `effect` | For transfers: `paid` in this block, or `delayed` (the sender's transfers wait); `null` for other actions |
-| `release_time` | For a delayed transfer, the release time the block queued it with |
-| `delayed` | For a delayed transfer, where it ended up in the run: `state` (`waiting`, `released` or `dropped`), `reason`, `release_time` (the latest), `height` (the block that released or dropped it), `rescheduled` (times an alert moved it, when it was) |
+| `release_time` | For a delayed transfer, its last release time (until 0.5, the one the block queued it with) |
+| `delayed` | For a delayed transfer, where it ended up in the run: `state` (`waiting`, `released` or `dropped`), `reason`, `release_time` (the latest), `height` (the block that released or dropped it), `rescheduled` (until 0.5: times an alert moved it) |
 | `signed_by` | `owner` and `guardian`: whose keys signed. The guardian alone signs a recovery |
 | `position` | Index in the block |
 | `gas` | Computed with the node's gas schedule; checked by `gas_exact` on the block |
-| `gas_derived` | `true` for a config change: its gas depends on the change, which the API does not show, so it is what the rest of the block leaves |
+| `gas_derived` | Always `false` since 0.6. Until 0.5, `true` for a config change, whose gas was what the rest of the block left |
 | `records_created` | Account records the transaction created, or for a delayed transfer paid for |
 | `fee_burned`, `fee_priority`, `fee_total` | `gas` × base price; `gas` × the priority fee per gas (the price above the base price, up to `priority`); their sum |
 | `amount` | Sum of the transfers. For a delayed transfer, the amount requested: it moves when the transfer is released |
@@ -103,8 +103,8 @@ Each transaction:
 | `balance`, `nonce`, `exists` | From the node, at the tip of the run |
 | `first_height`, `last_height` | First and last block where it appears |
 | `tx_sent`, `transfers_received` | Counts |
-| `config` | The config in force at the tip, `null` for an account without one: `keys`, `threshold`, `transfer_delay_seconds`, `owner_delay_seconds`, `recovery_delay_seconds`, `guardian`, `watchtowers`, `cancel_count`, `pending_change`, `transfers_blocked` |
-| `alert` | The last alert of a watchtower account: `level`, `raised_at`, `expires_at`; `null` if it never raised one |
+| `config` | The config (the node's policy) in force at the tip, `null` for an account that never changed the initial one: `transfer_rules` and `change_rules` (since 0.6; each rule has `owner_signatures`, `guardian` and `delay_seconds`), `keys`, and from the first rules `threshold`, `transfer_delay_seconds`, `owner_delay_seconds`, `recovery_delay_seconds`, `guardian`, `watchtowers`, `pending_change`; `cancel_count` and `transfers_blocked` are always `0` and `false` since 0.6 |
+| `alert` | The active alert of a watchtower account: `level_seconds` and `raised_at`; `null` without one. Until 0.5, the last alert: `level`, `raised_at`, `expires_at` |
 | `delayed_waiting` | Its delayed transfers still waiting at the end of the run |
 | `sent_amount`, `received_amount`, `fees_paid` | Totals of what moved: a delayed transfer counts when it is released, a dropped one never |
 | `history` | Newest first, up to 200: `hash`, `height`, `timestamp`, `direction` (`in` or `out`), `amount`, `fee`, `counterparties`. Sent entries add `action`, `effect` and, for a delayed transfer, `delayed` as on the transaction. A received entry with `kind: "release"` is a delayed transfer released in that block |

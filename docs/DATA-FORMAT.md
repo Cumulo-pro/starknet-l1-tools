@@ -1,6 +1,6 @@
 # Data format
 
-> **Current.** Applies to version 0.3.
+> **Current.** Applies to version 0.6.
 
 The workflows publish to the `data` branch. Files are plain JSON and can be read from `https://raw.githubusercontent.com/Cumulo-pro/starknet-l1-tools/data/<path>`.
 
@@ -22,8 +22,8 @@ The data behind Cumulo's Starknet L1 explorer, replaced by each daily run. Its o
 | File | Content |
 |---|---|
 | `latest/summary.json` | Summary of the last daily run (below) |
-| `latest/blocks.json` | Every block of that run's main chain, from height 1: `hash`, `height`, `parent_hash`, `timestamp`, `gas`, `base_price`, `reward_address`, `tx_list_commitment`, `tx_count` |
-| `latest/network.json` | The node's `spq_getNetwork` answer |
+| `latest/blocks.json` | Every block of that run's main chain, from height 1: `hash`, `height`, `parent_hash`, `timestamp`, `gas`, `base_price`, `reward_address`, `tx_list_commitment`, `release_commitment`, `difficulty_target`, `tx_count` |
+| `latest/network.json` | The node's `spq_getNetwork` answer, with `scheme` and `block_interval_secs` added |
 | `history/<YYYY-MM-DD>.json` | The summary of each day's run |
 | `index.json` | One line per day, newest first: date, upstream commit, height, transactions, median block interval, stale rate, reorgs, whether the processes agreed on the tip |
 

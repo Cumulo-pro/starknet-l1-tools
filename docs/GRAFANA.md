@@ -26,7 +26,7 @@ Tested with Grafana 13.4 and Prometheus 3.16.
 | Overview | Tip height, distinct tips, seconds since the last block, mean and target block interval, processes; reorgs, deepest reorg, stale seal rate, transactions, invalid signatures and blocks in the time range |
 | Chain | Height by process, block interval p50 and p95 against the target, interval distribution, blocks per minute, blocks by producer, difficulty, gas and base price at the tip |
 | Mining and forks | Hash rate per miner, seals sent and stale, reorgs and dropped blocks, distinct tips over time, the interval that difficulty and hash rate imply |
-| Transactions | Transactions per minute, pool and waiting cache, signatures verified per second, the transaction simulator's time to inclusion and payments |
+| Transactions | Transactions per minute, pool, signatures verified per second, the transaction simulator's time to inclusion and payments |
 | Peer-to-peer | Peers, traffic by message, send wait p95 for block messages, handling time by message, messages per second |
 | Processes | Role, network, signature scheme, height, peers and uptime of each process |
 
