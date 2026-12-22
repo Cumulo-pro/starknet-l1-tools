@@ -43,6 +43,7 @@ Follows upstream commit `00d34a7`, where the API was reworked: `spq_getTip` is `
 
 **➕ Added**
 - Explorer data: `transfer_rules` and `change_rules` of an account's config. Format version 1.
+- Explorer data: the `definition` of a config change, the config it proposes (from 22 December).
 
 </details>
 
