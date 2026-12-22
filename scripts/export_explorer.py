@@ -153,6 +153,17 @@ def read_jsonl(path):
         return [json.loads(line) for line in f if line.strip()]
 
 
+def policy_rules(policy):
+    """A policy as the explorer shows it: key count, rules, guardian and watchtowers."""
+    def rules(rows):
+        return [{"owner_signatures": r["owner_threshold"], "guardian": r["guardian_required"],
+                 "delay_seconds": DELAYS[r["delay"]]} for r in rows]
+
+    return {"keys": len(policy["keys"]), "transfer_rules": rules(policy["transfer_triplets"]),
+            "change_rules": rules(policy["change_policy_triplets"]),
+            "guardian": policy["guardian"], "watchtowers": policy["watchers"]}
+
+
 def config_summary(state):
     """The account's policy, or None while it has the initial one and no change pending."""
     policy, pending = state["policy_state"]["in_force"], state["policy_state"]["pending_change"]
@@ -160,12 +171,8 @@ def config_summary(state):
         return None
     policy = policy or {"keys": [None], "transfer_triplets": INITIAL_RULES,
                         "change_policy_triplets": INITIAL_RULES, "guardian": None, "watchers": []}
-
-    def rules(rows):
-        return [{"owner_signatures": r["owner_threshold"], "guardian": r["guardian_required"],
-                 "delay_seconds": DELAYS[r["delay"]]} for r in rows]
-
-    transfers, changes = rules(policy["transfer_triplets"]), rules(policy["change_policy_triplets"])
+    rules = policy_rules(policy)
+    transfers, changes = rules["transfer_rules"], rules["change_rules"]
     owner_alone = [r["delay_seconds"] for r in changes if not r["guardian"]]
     guardian_alone = [r["delay_seconds"] for r in changes if r["owner_signatures"] == 0]
     return {
@@ -304,7 +311,8 @@ def main() -> None:
                 "hash": tx["hash"], "position": pos, "sender": tx["sender"], "nonce": tx["nonce"],
                 "price": tx["price"], "priority": tx["priority"], "gas": gas, "records_created": created,
                 "fee_burned": str(burned), "fee_priority": str(prio), "fee_total": str(burned + prio),
-                "amount": str(amount), "transfers": tx["transfers"], "definition": None,
+                "amount": str(amount), "transfers": tx["transfers"],
+                "definition": policy_rules(tx["proposed_policy"]) if tx["proposed_policy"] else None,
                 "metadata": tx["metadata"],
                 "action": action, "effect": effect, "release_time": release_time,
                 "signed_by": tx["signed_by"], "gas_derived": False,
