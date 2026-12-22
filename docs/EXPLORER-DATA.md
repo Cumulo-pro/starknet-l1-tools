@@ -133,7 +133,7 @@ Reorgs are found by polling the tip every half second ([`tip_monitor.py`](../scr
 | `mining` | Miners, seals sent and stale, stale rate, hashes, difficulty at the end. A seal is a proof a miner handed in: sent when the producer accepted it, stale when it refused it |
 | `reorgs` | `count`, `max_depth`, `blocks_dropped` |
 | `producers` | Per `reward_address`: `blocks`, `share`, `last_height` |
-| `arrival_secs` | `median` and `p95` of `seen_at` minus `timestamp`: how long after its timestamp a block reached the node the explorer reads |
+| `arrival_secs` | `median` and `p95` of `seen_at` minus `timestamp`: mostly mining time, because the node stamps a block when it builds the candidate, before it is mined. It does not measure propagation: every node of the devnet runs on one machine |
 | `series.blocks` | Per block: `height`, `timestamp`, `interval_secs`, `tx_count`, `gas`, `base_price`, `reward_address` |
 | `series.difficulty` | `t` (seconds since the run began) and `hashes`, every 30 seconds |
 | `series.hashrate` | `t`, `process` and `hashes_per_sec`, per miner, every 30 seconds |
