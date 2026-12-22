@@ -81,7 +81,7 @@ Each transaction:
 | Field | Content |
 |---|---|
 | `hash`, `sender`, `nonce`, `price`, `priority`, `transfers` (`recipient`, `amount`), `metadata` | From the node. `metadata` is 32 bytes as hex that the sender may attach, `null` for none |
-| `definition` | Always `null` since version 0.5: transactions no longer carry an account declaration |
+| `definition` | For a config change since version 0.6, the config it proposes: `keys`, `transfer_rules` and `change_rules` (each with `owner_signatures`, `guardian`, `delay_seconds`), `guardian` and `watchtowers`. `null` for every other transaction, and for every transaction from 0.5 until this change |
 | `action` | `transfers`, `change_definition` (a config change, the node's `change_policy`) or `alert` (raised by a watchtower). Only `transfers` has transfers |
 | `effect` | For transfers: `paid` in this block, or `delayed` (the sender's transfers wait); `null` for other actions |
 | `release_time` | For a delayed transfer, its last release time (until 0.5, the one the block queued it with) |
