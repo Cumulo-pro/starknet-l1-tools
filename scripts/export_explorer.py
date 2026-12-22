@@ -454,7 +454,8 @@ def main() -> None:
                    "blocks_dropped": sum(r["depth"] for r in reorgs)},
         "producers": sorted(producers.values(), key=lambda p: -p["blocks"]),
         "arrival_secs": {
-            "note": "Seconds from a block's timestamp to the moment the API of the node the explorer reads first showed it.",
+            "note": "Seconds from a block's timestamp, set when its candidate was built, to the moment the API of the "
+                    "node the explorer reads first showed it. Mostly mining time, not propagation.",
             "median": statistics.median(arrival) if arrival else None,
             "p95": sorted(arrival)[int(len(arrival) * 0.95)] if arrival else None,
         },
