@@ -1,7 +1,7 @@
 {
  "api_version": "0.1.0",
  "network_id": 4242,
- "genesis_hash": "0x7d035831243a26fd9121ed740bfdb0fb0a830c2e0c2e73a4d4f55e690c90cedb",
+ "genesis_hash": "0x1899c5456c20411333ea3190e38f4b611b6672641a2f4e6abed8f95fe0523e7d",
  "schemes": [
   "slh_blake2s_128s"
  ],
@@ -10,7 +10,7 @@
  ],
  "block_interval_seconds": 10,
  "max_future_timestamp_seconds": 60,
- "funded_accounts": 256,
+ "funded_accounts": 2,
  "node_commit": null,
  "delay_params": {
   "max_policy_change_tip": "1000",
