@@ -1,5 +1,5 @@
 {
- "queries": 47,
+ "queries": 46,
  "empty": 0,
  "results": [
   {
@@ -143,15 +143,8 @@
    "error": null
   },
   {
-   "panel": "Gas and base price at the tip",
+   "panel": "Gas at the tip",
    "ref": "A",
-   "series": 1,
-   "ok": true,
-   "error": null
-  },
-  {
-   "panel": "Gas and base price at the tip",
-   "ref": "B",
    "series": 1,
    "ok": true,
    "error": null
@@ -278,7 +271,7 @@
   {
    "panel": "Traffic by message",
    "ref": "A",
-   "series": 14,
+   "series": 16,
    "ok": true,
    "error": null
   },
@@ -292,7 +285,7 @@
   {
    "panel": "Handling time by message",
    "ref": "A",
-   "series": 14,
+   "series": 16,
    "ok": true,
    "error": null
   },
