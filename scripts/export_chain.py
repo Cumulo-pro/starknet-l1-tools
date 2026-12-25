@@ -125,6 +125,7 @@ def main() -> None:
         }
     miners = [s for name, s in last.items() if name.startswith("miner")]
     simulator = last.get("tx-simulator")
+    included = metric(simulator, "spq_tx_simulator_inclusion_seconds_count")
     seals = sum(metric(m, "spq_miner_proofs_total{outcome=\"accepted\"}") for m in miners)
     stale = sum(metric(m, "spq_miner_proofs_total{outcome=\"refused\"}") for m in miners)
 
@@ -162,11 +163,13 @@ def main() -> None:
         "payments": {
             "sent": metric(simulator, "spq_tx_simulator_txs_sent_total"),
             "confirmed_now": metric(simulator, "spq_tx_simulator_txs_confirmed"),
+            # None until the first payment is in a block, which can take over a minute: the
+            # simulator funds its own accounts first.
             "mean_inclusion_secs": round(
-                metric(simulator, "spq_tx_simulator_inclusion_seconds_sum")
-                / metric(simulator, "spq_tx_simulator_inclusion_seconds_count", 1),
-                2,
-            ),
+                metric(simulator, "spq_tx_simulator_inclusion_seconds_sum") / included, 2
+            )
+            if included
+            else None,
         },
         "processes": processes,
         # Samples are not taken at one instant, so only processes at the highest height are compared.
