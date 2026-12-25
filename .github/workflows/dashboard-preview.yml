@@ -97,9 +97,9 @@ jobs:
           key: cargo-${{ hashFiles('upstream/Cargo.lock', 'upstream/rust-toolchain.toml') }}
           restore-keys: cargo-
 
-      - name: Build spq-devnet
+      - name: Build the node, the miner and the transaction simulator
         working-directory: upstream
-        run: cargo build --release --locked -p starknet-pq-devnet
+        run: cargo build --release --locked -p starknet-pq-devnet -p starknet-pq-tx-simulator
 
       - name: Start Prometheus and Grafana
         run: |
