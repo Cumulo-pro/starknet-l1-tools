@@ -1,7 +1,7 @@
 {
  "uid": "starknet-l1",
  "title": "Starknet L1 node",
- "description": "Starknet L1 processes (producers, miners, relays, the transaction simulator) from their spq_* Prometheus metrics. By Cumulo. https://github.com/Cumulo-pro/starknet-l1-tools",
+ "description": "Starknet L1 processes (nodes, miners, the transaction simulator) from their spq_* Prometheus metrics. By Cumulo. https://github.com/Cumulo-pro/starknet-l1-tools",
  "tags": [
   "starknet",
   "starknet-l1",
@@ -1331,8 +1331,8 @@
   },
   {
    "type": "timeseries",
-   "title": "Gas and base price at the tip",
-   "description": "Gas used by the tip block (left axis) and the base price it set (right axis).",
+   "title": "Gas at the tip",
+   "description": "Gas used by the tip block.",
    "targets": [
     {
      "datasource": {
@@ -1342,17 +1342,6 @@
      "expr": "max(spq_chain_head_gas_used{job=~\"$job\",instance=~\"$instance\"})",
      "legendFormat": "gas",
      "refId": "A",
-     "range": true,
-     "instant": false
-    },
-    {
-     "datasource": {
-      "type": "prometheus",
-      "uid": "${datasource}"
-     },
-     "expr": "max(spq_chain_head_base_price{job=~\"$job\",instance=~\"$instance\"})",
-     "legendFormat": "base price",
-     "refId": "B",
      "range": true,
      "instant": false
     }
@@ -1378,24 +1367,7 @@
       "barAlignment": 0
      }
     },
-    "overrides": [
-     {
-      "matcher": {
-       "id": "byName",
-       "options": "base price"
-      },
-      "properties": [
-       {
-        "id": "custom.axisPlacement",
-        "value": "right"
-       },
-       {
-        "id": "min",
-        "value": 0
-       }
-      ]
-     }
-    ]
+    "overrides": []
    },
    "options": {
     "legend": {
@@ -1986,7 +1958,7 @@
   {
    "type": "timeseries",
    "title": "Simulator: time to inclusion",
-   "description": "From sending a payment to seeing it in a block, as the transaction simulator (tx-simulator) sees it. Empty on a network without one.",
+   "description": "From sending a payment to seeing it in a block, as the transaction simulator (spq-tx-simulator) sees it. Empty on a network without one.",
    "targets": [
     {
      "datasource": {

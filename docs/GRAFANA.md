@@ -1,6 +1,6 @@
 # Grafana dashboard
 
-> **Current.** Applies to version 0.3.
+> **Current.** Applies to version 0.7.
 
 [`grafana/starknet-l1.json`](../grafana/starknet-l1.json) is a Grafana dashboard for Starknet L1 processes: producers, miners, relays and the transaction simulator. It reads the Prometheus metrics every process exposes with `--metrics-listen` (`spq_*`, documented upstream in [`docs/DEVNET.md`](https://github.com/starkware-libs/starknet-l1/blob/main/docs/DEVNET.md)). Nothing in it is specific to this repository: it works on any network the processes join.
 
@@ -24,7 +24,7 @@ Tested with Grafana 13.4 and Prometheus 3.16.
 | Row | Panels |
 |---|---|
 | Overview | Tip height, distinct tips, seconds since the last block, mean and target block interval, processes; reorgs, deepest reorg, stale seal rate, transactions, invalid signatures and blocks in the time range |
-| Chain | Height by process, block interval p50 and p95 against the target, interval distribution, blocks per minute, blocks by producer, difficulty, gas and base price at the tip |
+| Chain | Height by process, block interval p50 and p95 against the target, interval distribution, blocks per minute, blocks by producer, difficulty, gas at the tip |
 | Mining and forks | Hash rate per miner, seals sent and stale, reorgs and dropped blocks, distinct tips over time, the interval that difficulty and hash rate imply |
 | Transactions | Transactions per minute, pool, signatures verified per second, the transaction simulator's time to inclusion and payments |
 | Peer-to-peer | Peers, traffic by message, send wait p95 for block messages, handling time by message, messages per second |

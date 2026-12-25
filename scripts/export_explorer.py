@@ -6,13 +6,17 @@ Reads <run dir>/summary.json, network.json, metrics-samples.jsonl and, if the ti
 reorgs.jsonl and seen.jsonl. Writes <run dir>/explorer/.
 
 Per-transaction gas is not in the API. It is computed with the node's gas schedule
-(ledger_core/src/gas.rs) and checked against each block's gas, which the API gives and which is
+(starknet-pq-ledger-core/src/gas.rs) and checked against each block's gas, which the API gives and which is
 the sum of its transactions' gas: a block whose transactions do not add up to it is marked
 "gas_exact": false.
 
 The files keep the names they had before the node renamed its own (docs/EXPLORER-DATA.md lists
 them): "transfers" and "change_definition" are the node's "transfer" and "change_policy", and an
 account's "config" is its policy.
+
+A transaction pays its gas at the price it names, all of it to the producer. Until version 0.6 a
+base price was burned and a priority fee paid on top, so the files still have "fees_burned" (now
+always zero) beside "fees_priority" (now the whole fee), and "base_price" and "priority" are null.
 
 Transfers either pay in their block or wait (an account with a transfer delay): a delayed transfer
 pays its fee in the block that includes it and moves its amounts in the block whose release phase
@@ -28,12 +32,13 @@ import time
 import urllib.request
 
 FORMAT_VERSION = 1
+FEE_MODEL = "first_price"  # the whole fee goes to the producer; absent from the data until 0.6
 CHUNK = 100  # blocks per file
 HISTORY_CAP = 200  # newest entries kept per account
 RECENT = 25  # blocks and transactions on the home page
 BATCH = 50  # the API's batch limit
 
-# Gas schedule of the node (ledger_core/src/gas.rs and transaction.rs) at the commit this
+# Gas schedule of the node (starknet-pq-ledger-core/src/gas.rs and transaction.rs) at the commit this
 # repository was last checked against. The check against block gas tells when it changes.
 SIGNATURE_GAS = 50_000
 BALANCE_CHANGE_GAS = 500
@@ -41,9 +46,9 @@ BODY_BYTE_GAS = 16
 RECORD_CREATE_GAS = 20_000
 DELAYED_ROW_GAS = 20_000
 POLICY_BYTE_GAS = 64
-# A body: version 1, sender 32, nonce 8, price 16, priority 16, action tag 1; then the payload;
+# A body: version 1, sender 32, nonce 8, price 16, action tag 1; then the payload;
 # then the metadata flag 1.
-BODY_FIXED_BYTES = 75
+BODY_FIXED_BYTES = 59
 METADATA_BYTES = 32
 TRIPLET_INDEX_BYTES = 1
 TRANSFERS_COUNT_BYTES = 1
@@ -53,7 +58,7 @@ DIGEST_BYTES = 32
 
 # The node's names of the actions, and the names these files have used since version 0.4.
 ACTIONS = {"transfer": "transfers", "change_policy": "change_definition", "alert": "alert"}
-# The node's names of the delays, in seconds (ledger_core/src/delay.rs).
+# The node's names of the delays, in seconds (starknet-pq-ledger-core/src/delay.rs).
 DELAYS = {"zero": 0, "ten_minutes": 600, "thirty_minutes": 1_800, "two_hours": 7_200, "six_hours": 21_600,
           "one_day": 86_400, "two_days": 172_800, "four_days": 345_600, "one_week": 604_800,
           "two_weeks": 1_209_600, "four_weeks": 2_419_200, "eight_weeks": 4_838_400}
@@ -124,7 +129,7 @@ def read_tx(entry):
         raise RuntimeError(f"unknown action {body['action']!r}")
     owner, guardian = len(entry["sender_signers"]), len(entry["guardian_signers"])
     return {"hash": entry["tx_hash"], "sender": body["sender"], "nonce": int(body["nonce"]),
-            "price": body["price"], "priority": body["priority"], "action": ACTIONS[body["action"]],
+            "price": body["price"], "action": ACTIONS[body["action"]],
             "transfers": body.get("transfers") or [], "proposed_policy": body.get("proposed_policy"),
             "metadata": body["metadata"], "effect": entry.get("effect"), "signatures": owner + guardian,
             "signed_by": {"owner": owner > 0, "guardian": guardian > 0}}
@@ -133,11 +138,6 @@ def read_tx(entry):
 def read_block(block):
     return block | {"height": int(block["height"]), "timestamp": int(block["timestamp"]),
                     "gas": int(block["gas_used"]), "txs": [read_tx(e) for e in block["tx_entries"]]}
-
-
-def priority_per_gas(price, priority, base):
-    above = price - base
-    return 0 if above < 0 else min(above, priority)
 
 
 def write(path, obj):
@@ -240,7 +240,6 @@ def main() -> None:
         return acct
 
     for block in raw:
-        base = int(block["base_price"])
         height = block["height"]
         txs = block["txs"]
 
@@ -274,7 +273,7 @@ def main() -> None:
             releases.append(entry)
 
         # Records each transaction creates (paid) or pays for (delayed): recipients never seen
-        # before. Genesis-funded accounts are only known once they appear, so the block's gas
+        # before. Genesis funds a few accounts, known only once they appear, so the block's gas
         # decides when unsure.
         guesses, seen_here = [], set()
         for tx in txs:
@@ -292,25 +291,23 @@ def main() -> None:
             created_list, exact = [0] * len(txs), True
         if not exact:
             gas_mismatches += 1
-        known |= seen_here
+        known |= seen_here | {block["reward_address"]}
 
-        out_txs, burned_total, prio_total, paid_volume, queued_volume, transfers_count = [], 0, 0, 0, 0, 0
+        out_txs, fees_total, paid_volume, queued_volume, transfers_count = [], 0, 0, 0, 0
         for pos, (tx, created) in enumerate(zip(txs, created_list)):
             action, effect = tx["action"], tx["effect"]
             actions[action] += 1
             gas = tx_gas(tx, created)
-            p = priority_per_gas(int(tx["price"]), int(tx["priority"]), base)
-            burned, prio = gas * base, gas * p
+            fee = gas * int(tx["price"])
             amount = sum(int(t["amount"]) for t in tx["transfers"])
-            burned_total += burned
-            prio_total += prio
+            fees_total += fee
             transfers_count += len(tx["transfers"])
             release_at = (status_of.get(tx["hash"]) or {}).get("release_at")
             release_time = int(release_at) if release_at is not None else None
             entry = {
                 "hash": tx["hash"], "position": pos, "sender": tx["sender"], "nonce": tx["nonce"],
-                "price": tx["price"], "priority": tx["priority"], "gas": gas, "records_created": created,
-                "fee_burned": str(burned), "fee_priority": str(prio), "fee_total": str(burned + prio),
+                "price": tx["price"], "priority": None, "gas": gas, "records_created": created,
+                "fee_burned": "0", "fee_priority": str(fee), "fee_total": str(fee),
                 "amount": str(amount), "transfers": tx["transfers"],
                 "definition": policy_rules(tx["proposed_policy"]) if tx["proposed_policy"] else None,
                 "metadata": tx["metadata"],
@@ -329,9 +326,9 @@ def main() -> None:
 
             sender = account(tx["sender"], height)
             sender["tx_sent"] += 1
-            sender["fees_paid"] += burned + prio
+            sender["fees_paid"] += fee
             hist = {"hash": tx["hash"], "height": height, "timestamp": block["timestamp"],
-                    "direction": "out", "amount": str(amount), "fee": str(burned + prio),
+                    "direction": "out", "amount": str(amount), "fee": str(fee),
                     "counterparties": [t["recipient"] for t in tx["transfers"]], "action": action,
                     "effect": effect}
             if effect == "delayed":
@@ -357,11 +354,11 @@ def main() -> None:
             "hash": block["hash"], "height": height, "parent_hash": block["parent_hash"],
             "timestamp": block["timestamp"], "interval_secs": interval,
             "seen_at": seen_at.get(block["hash"]),
-            "gas": block["gas"], "gas_exact": exact, "base_price": block["base_price"],
+            "gas": block["gas"], "gas_exact": exact, "base_price": None,
             "reward_address": block["reward_address"], "tx_count": len(txs),
             "transfer_count": transfers_count, "volume": str(paid_volume + released_volume),
             "queued_volume": str(queued_volume), "released_volume": str(released_volume),
-            "fees_burned": str(burned_total), "fees_priority": str(prio_total),
+            "fees_burned": "0", "fees_priority": str(fees_total),
             "tx_list_commitment": block["tx_list_commitment"],
             "release_commitment": block["release_commitment"],
             "releases": releases, "transactions": out_txs,
@@ -477,7 +474,7 @@ def main() -> None:
         "transfers": sum(b["transfer_count"] for b in blocks),
         "accounts": len(accounts),
         "volume": str(sum(int(b["volume"]) for b in blocks)),
-        "fees_burned": str(sum(int(b["fees_burned"]) for b in blocks)),
+        "fees_burned": "0",
         "fees_priority": str(sum(int(b["fees_priority"]) for b in blocks)),
         "actions": actions,
         "delayed": {state: sum(1 for d in delayed.values() if d["delayed"]["state"] == state)
@@ -505,7 +502,8 @@ def main() -> None:
                    "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())},
         "network": network,
         "tip": {"hash": tip["hash"], "height": tip["height"], "timestamp": tip["timestamp"],
-                "next_base_price": tip["next_base_price"]},
+                "next_base_price": None},
+        "fee_model": FEE_MODEL,
         "totals": totals,
         "health": {k: health[k] for k in ("interval_secs", "reorgs", "producers", "arrival_secs", "processes_at_top_agree")}
                   | {"stale_rate": (run_summary.get("mining") or {}).get("stale_rate")},

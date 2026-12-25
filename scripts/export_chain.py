@@ -18,7 +18,7 @@ import urllib.request
 
 BATCH = 50
 
-# The signature schemes by the name spq_getNetwork gives (ledger_core/src/authorization.rs).
+# The signature schemes by the name spq_getNetwork gives (starknet-pq-ledger-core/src/authorization.rs).
 SCHEMES = {"slh_dsa_sha2_128s": "SLH-DSA-SHA2-128s", "slh_blake2s_128s": "SLH-BLAKE2s-128s",
            "slh_blake2s_128f": "SLH-BLAKE2s-128f", "slh_dsa_sha2_128f": "SLH-DSA-SHA2-128f"}
 

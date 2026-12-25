@@ -181,13 +181,8 @@ bars("Blocks by producer", f"max by (instance) (spq_chain_own_blocks{{{S}}}) > 0
 advance(9)
 series("Difficulty", [target(f"max(spq_difficulty_hashes{{{S}}})", "expected hashes per block")], 0, w=12, h=7,
        unit="short", fill=0, desc="Expected hashes per block at the tip's target. It follows the hash rate to hold the interval.")
-series("Gas and base price at the tip", [
-    target(f"max(spq_chain_head_gas_used{{{S}}})", "gas", "A"),
-    target(f"max(spq_chain_head_base_price{{{S}}})", "base price", "B"),
-], 12, w=12, h=7, unit="short", fill=0, desc="Gas used by the tip block (left axis) and the base price it set (right axis).")
-panels[-1]["fieldConfig"]["overrides"] = [{"matcher": {"id": "byName", "options": "base price"},
-                                           "properties": [{"id": "custom.axisPlacement", "value": "right"},
-                                                          {"id": "min", "value": 0}]}]
+series("Gas at the tip", [target(f"max(spq_chain_head_gas_used{{{S}}})", "gas")],
+       12, w=12, h=7, unit="short", fill=0, desc="Gas used by the tip block.")
 advance(7)
 
 # ---------------------------------------------------------------- Mining and forks
@@ -224,7 +219,7 @@ advance(8)
 series("Simulator: time to inclusion", [
     target(f"sum(rate(spq_tx_simulator_inclusion_seconds_sum{{{S}}}[15m])) / sum(rate(spq_tx_simulator_inclusion_seconds_count{{{S}}}[15m]))", "mean", "A"),
     target(f"histogram_quantile(0.95, sum by (le) (rate(spq_tx_simulator_inclusion_seconds_bucket{{{S}}}[15m])))", "p95", "B"),
-], 0, w=12, h=7, unit="s", fill=0, desc="From sending a payment to seeing it in a block, as the transaction simulator (tx-simulator) sees it. Empty on a network without one.")
+], 0, w=12, h=7, unit="s", fill=0, desc="From sending a payment to seeing it in a block, as the transaction simulator (spq-tx-simulator) sees it. Empty on a network without one.")
 series("Simulator: payments", [
     target(f"sum(rate(spq_tx_simulator_txs_sent_total{{{S}}}[5m])) * 60", "sent/min", "A"),
     target(f"sum(spq_tx_simulator_txs_pending{{{S}}})", "pending", "B"),
@@ -266,7 +261,7 @@ advance(7)
 dashboard = {
     "uid": "starknet-l1",
     "title": "Starknet L1 node",
-    "description": "Starknet L1 processes (producers, miners, relays, the transaction simulator) from their spq_* Prometheus metrics. By Cumulo. https://github.com/Cumulo-pro/starknet-l1-tools",
+    "description": "Starknet L1 processes (nodes, miners, the transaction simulator) from their spq_* Prometheus metrics. By Cumulo. https://github.com/Cumulo-pro/starknet-l1-tools",
     "tags": ["starknet", "starknet-l1", "cumulo"],
     "timezone": "utc",
     "editable": True,

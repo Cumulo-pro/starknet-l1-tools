@@ -2,7 +2,7 @@
 
 <img src="assets/banner.png" alt="starknet-l1-tools: open tooling for Starknet L1 operators, by Cumulo" width="100%">
 
-![Version](https://img.shields.io/badge/version-0.6-FFA500?labelColor=321A0C)
+![Version](https://img.shields.io/badge/version-0.7-FFA500?labelColor=321A0C)
 ![Upstream](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FCumulo-pro%2Fstarknet-l1-tools%2Fdata%2Fstatus%2Fcompat.json)
 ![Grafana](https://img.shields.io/badge/Grafana-13.4-606C37?labelColor=321A0C)
 ![Runs on](https://img.shields.io/badge/runs%20on-GitHub%20Actions-606C37?labelColor=321A0C)
@@ -22,7 +22,8 @@ What changes in each version, newest first.
 
 | Version | Date | In short |
 |---|---|---|
-| **0.6** (current) | 21 December 2026 | Follows the reworked upstream API (head, policies, integers as strings) and rehearses the export after a minute |
+| **0.7** (current) | 25 December 2026 | Follows the transaction simulator as a program of its own, nodes without a producer number and the new fees, paid whole to the producer |
+| 0.6 | 21 December 2026 | Follows the reworked upstream API (head, policies, integers as strings) and rehearses the export after a minute |
 | 0.5 | 18 December 2026 | Follows the separate `spq-miner` and `tx-simulator` programs, the new metric names and the shorter transaction encoding |
 | 0.4 | 15 December 2026 | Miners on the producers' mining calls, and delayed transfers, config changes and alerts in the explorer data |
 | 0.3.1 | 11 December 2026 | Dashboard fixes after the first preview on a runner |
@@ -31,6 +32,22 @@ What changes in each version, newest first.
 | 0.1 | 10 December 2026 | Upstream compatibility check and daily devnet snapshot |
 
 <details open>
+<summary><b>Version 0.7 (25 December 2026)</b></summary>
+
+Follows upstream commit `5ddbf15`, where every node can produce blocks, the transaction simulator is a program of its own and a transaction pays its gas at one price.
+
+**🔼 Improved**
+- [`devnet-snapshot.sh`](scripts/devnet-snapshot.sh) starts `spq-tx-simulator` and no longer numbers the producers: the reward address comes from each miner. The node that is exported keeps every signature.
+- The workflows build `starknet-pq-tx-simulator` too.
+- Explorer data: nothing is burned any more, so `fees_priority` holds the whole fee, `fees_burned` is `0`, and `base_price` and `priority` are `null`. Per-transaction gas follows the shorter transaction encoding.
+- Dashboard: the base price is gone upstream, so its line is gone too.
+
+**➕ Added**
+- Explorer data: `fee_model` in `status.json`. Format version 1.
+
+</details>
+
+<details>
 <summary><b>Version 0.6 (21 December 2026)</b></summary>
 
 Follows upstream commit `00d34a7`, where the API was reworked: `spq_getTip` is `spq_getHead`, integers wider than 32 bits are strings, and an account has a policy made of rules.
@@ -216,7 +233,7 @@ Run a snapshot on your own machine with a binary built from upstream:
 
 ```bash
 git clone https://github.com/starkware-libs/starknet-l1.git
-(cd starknet-l1 && cargo build --release --locked -p starknet-pq-devnet)
+(cd starknet-l1 && cargo build --release --locked -p starknet-pq-devnet -p starknet-pq-tx-simulator)
 SPQ_BIN=$PWD/starknet-l1/target/release/spq-devnet DURATION_SECS=150 BLOCK_INTERVAL_SECS=5 \
     scripts/devnet-snapshot.sh
 ```

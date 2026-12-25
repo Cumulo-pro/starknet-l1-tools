@@ -1,6 +1,6 @@
 # Explorer data
 
-> **Current.** Applies to version 0.6. Format version 1. The node renamed much of its API in December 2026; these files keep their names, and what changed is marked "since 0.6".
+> **Current.** Applies to version 0.7. Format version 1. The node renamed much of its API in December 2026; these files keep their names, and what changed is marked "since 0.6".
 
 The data behind Cumulo's Starknet L1 explorer. Until the public testnet, it comes from the daily devnet run ([`devnet-snapshot`](../.github/workflows/devnet-snapshot.yml)) and is replaced by each new run. From the testnet on, the same files will come from Cumulo's own node, so a page built on them keeps working.
 
@@ -51,7 +51,8 @@ The files are static JSON. `raw.githubusercontent.com` allows reads from other s
 | `format_version` | `1`. A breaking change raises it |
 | `source` | `kind` (`devnet-daily` today), `description`, `upstream_commit`, `run` (duration and target interval), `generated_at` |
 | `network` | The node's `spq_getNetwork`: `network_id`, `genesis_hash`, `schemes` (names since 0.6, wire IDs before), `tx_versions`, `block_interval_seconds` (also as `block_interval_secs`), `funded_accounts`, `api_version`… The exporter adds `scheme`, the names of the schemes |
-| `tip` | `hash`, `height`, `timestamp`, `next_base_price` |
+| `tip` | `hash`, `height`, `timestamp`, `next_base_price` (`null` since 0.7) |
+| `fee_model` | Since 0.7, `first_price`: a transaction pays `gas` × its price, all of it to the producer. Absent before, when the base price was burned and a priority fee paid on top |
 | `totals` | `blocks`, `transactions`, `transfers`, `accounts`, `volume`, `fees_burned`, `fees_priority`; `actions` (transactions by `action`); `delayed`: `requested`, `waiting`, `released`, `dropped` and `queued_volume` (still waiting at the end of the run) |
 | `health` | `interval_secs`, `reorgs`, `producers`, `arrival_secs`, `stale_rate`, `processes_at_top_agree` (same as in `health.json`) |
 | `recent_blocks` | Newest first: `hash`, `height`, `timestamp`, `interval_secs`, `tx_count`, `gas`, `base_price`, `fees_burned`, `fees_priority`, `reward_address` |
@@ -67,20 +68,20 @@ The files are static JSON. `raw.githubusercontent.com` allows reads from other s
 | `hash`, `height`, `parent_hash`, `timestamp`, `tx_list_commitment`, `release_commitment` | From the node |
 | `interval_secs` | Seconds since the parent's timestamp; `null` for blocks 0 and 1 (genesis has a fixed timestamp) |
 | `seen_at` | When the node's API first showed the block; `null` if not observed |
-| `gas`, `base_price`, `reward_address` | From the node. `reward_address` is the producer's |
+| `gas`, `base_price`, `reward_address` | From the node. `base_price` is `null` since 0.7. `reward_address` is the producer's |
 | `gas_exact` | `true` when the transactions' gas, computed by the exporter, adds up to `gas` |
 | `tx_count`, `transfer_count` | Transactions and transfers |
 | `volume` | Amount moved in the block: transfers paid in it and delayed transfers it released |
 | `released_volume`, `queued_volume` | Amount released from earlier requests; amount requested here that waits |
 | `releases` | What the block's release phase did, before its transactions: `hash` (of the request), `sender`, `outcome` (`released` or `dropped`; until 0.5 also `rescheduled`), `reason` (`canceled` or `insufficient_funds` when dropped), `release_time` (`null` since 0.6), `amount` |
-| `fees_burned`, `fees_priority` | Base fee burned and priority fees paid to the producer |
+| `fees_burned`, `fees_priority` | Fees burned and fees paid to the producer. Since 0.7 nothing is burned: `fees_burned` is `0` and `fees_priority` is the whole fee |
 | `transactions` | In block order, see below |
 
 Each transaction:
 
 | Field | Content |
 |---|---|
-| `hash`, `sender`, `nonce`, `price`, `priority`, `transfers` (`recipient`, `amount`), `metadata` | From the node. `metadata` is 32 bytes as hex that the sender may attach, `null` for none |
+| `hash`, `sender`, `nonce`, `price`, `priority`, `transfers` (`recipient`, `amount`), `metadata` | From the node. `priority` is `null` since 0.7. `metadata` is 32 bytes as hex that the sender may attach, `null` for none |
 | `definition` | For a config change since version 0.6, the config it proposes: `keys`, `transfer_rules` and `change_rules` (each with `owner_signatures`, `guardian`, `delay_seconds`), `guardian` and `watchtowers`. `null` for every other transaction, and for every transaction from 0.5 until this change |
 | `action` | `transfers`, `change_definition` (a config change, the node's `change_policy`) or `alert` (raised by a watchtower). Only `transfers` has transfers |
 | `effect` | For transfers: `paid` in this block, or `delayed` (the sender's transfers wait); `null` for other actions |
@@ -91,7 +92,7 @@ Each transaction:
 | `gas` | Computed with the node's gas schedule; checked by `gas_exact` on the block |
 | `gas_derived` | Always `false` since 0.6. Until 0.5, `true` for a config change, whose gas was what the rest of the block left |
 | `records_created` | Account records the transaction created, or for a delayed transfer paid for |
-| `fee_burned`, `fee_priority`, `fee_total` | `gas` × base price; `gas` × the priority fee per gas (the price above the base price, up to `priority`); their sum |
+| `fee_burned`, `fee_priority`, `fee_total` | `gas` × base price; `gas` × the priority fee per gas (the price above the base price, up to `priority`); their sum. Since 0.7, `0`, `gas` × `price` and the same |
 | `amount` | Sum of the transfers. For a delayed transfer, the amount requested: it moves when the transfer is released |
 
 ## account/&lt;xx&gt;.json

@@ -3,10 +3,10 @@
 # the blocks (from the JSON-RPC API), periodic metric samples of every process, and a summary.
 #
 # The network: three block producers in a line (producer-0 serves the API), miners on the
-# producers' mining calls, and the transaction simulator, which sends signed payments. A miner is
-# a program of its own (spq-miner) and no node: it asks
+# producers' mining calls, and the transaction simulator (spq-tx-simulator), a node that sends
+# signed payments. A miner is a program of its own (spq-miner) and no node: it asks
 # one producer for work over that producer's mining port, with the credentials in the cookie file
-# the producer writes, and its blocks pay that producer's reward address. So that every producer
+# the producer writes, and its blocks pay the reward address the miner names. So that every producer
 # makes blocks, each one has its own miner. The difficulty adjustment is on, so the block
 # interval holds whatever the machine's hash rate.
 #
@@ -16,6 +16,8 @@
 #   SPQ_BIN               the spq-devnet binary (required)
 #   SPQ_MINER_BIN         the spq-miner binary (default: spq-miner beside SPQ_BIN, where the same
 #                         cargo build puts it)
+#   SPQ_SIMULATOR_BIN     the spq-tx-simulator binary (default: spq-tx-simulator beside SPQ_BIN;
+#                         build it with -p starknet-pq-tx-simulator)
 #   OUT_DIR               where the export goes (default ./out)
 #   DURATION_SECS         how long the network runs (default 3600)
 #   SAMPLE_SECS           seconds between metric samples (default 30)
@@ -37,7 +39,8 @@ set -euo pipefail
 
 : "${SPQ_BIN:?set SPQ_BIN to the spq-devnet binary}"
 miner_bin=${SPQ_MINER_BIN:-$(dirname "$SPQ_BIN")/spq-miner}
-for binary in "$SPQ_BIN" "$miner_bin"; do
+simulator_bin=${SPQ_SIMULATOR_BIN:-$(dirname "$SPQ_BIN")/spq-tx-simulator}
+for binary in "$SPQ_BIN" "$miner_bin" "$simulator_bin"; do
     if [ ! -x "$binary" ]; then
         echo "FAIL  no program at $binary" >&2
         exit 2
@@ -98,10 +101,10 @@ fail_process() { # fail_process <name> <what happened>
 sampled=()
 sampled_ports=()
 
-start() { # start <name> <args...>: a node, with the options every node shares
-    local name=$1
-    shift
-    "$SPQ_BIN" "$@" "${common[@]}" >"$out_dir/logs/$name.log" 2>&1 &
+start() { # start <name> <program> <args...>: a node, with the options every node shares
+    local name=$1 program=$2
+    shift 2
+    "$program" "$@" "${common[@]}" >"$out_dir/logs/$name.log" 2>&1 &
     pids+=($!)
     names+=("$name")
 }
@@ -109,7 +112,7 @@ start() { # start <name> <args...>: a node, with the options every node shares
 start_producer() { # start_producer <index> <peer args...>
     local index=$1
     shift
-    start "producer-$index" run --listen "127.0.0.1:$((base + index))" --producer "$((index + 1))" \
+    start "producer-$index" "$SPQ_BIN" run --listen "127.0.0.1:$((base + index))" \
         --metrics-listen "127.0.0.1:$((base + 100 + index))" \
         --mining-listen "127.0.0.1:$((base + 40 + index))" \
         --mining-cookie-file "$cookie_dir/producer-$index.cookie" "$@"
@@ -117,7 +120,7 @@ start_producer() { # start_producer <index> <peer args...>
     sampled_ports+=($((base + 100 + index)))
 }
 
-wait_for_cookie() { # wait_for_cookie <producer index>: a miner reads the file once, at its start
+wait_for_cookie() { # wait_for_cookie <producer index>: a miner's calls fail until it is there
     local index=$1 deadline=$((SECONDS + 30))
     until [ -s "$cookie_dir/producer-$index.cookie" ]; do
         if [ "$SECONDS" -ge "$deadline" ]; then
@@ -127,10 +130,11 @@ wait_for_cookie() { # wait_for_cookie <producer index>: a miner reads the file o
     done
 }
 
-start_producer 0 --api-listen "127.0.0.1:$api_port"
+# The export reads who signed every transaction, so producer-0 keeps all signatures.
+start_producer 0 --api-listen "127.0.0.1:$api_port" --keep-signatures
 start_producer 1 --peer "127.0.0.1:$base"
 start_producer 2 --peer "127.0.0.1:$((base + 1))"
-start tx-simulator tx-simulator --listen "127.0.0.1:$((base + 99))" --peer "127.0.0.1:$base" \
+start tx-simulator "$simulator_bin" --listen "127.0.0.1:$((base + 99))" --peer "127.0.0.1:$base" \
     --txs-per-block "$txs" --metrics-listen "127.0.0.1:$((base + 199))"
 sampled+=(tx-simulator)
 sampled_ports+=($((base + 199)))
@@ -139,7 +143,7 @@ for ((m = 0; m < miner_count; m++)); do
     producer=$((m % producers))
     wait_for_cookie "$producer"
     name="miner-$m"
-    # The reward address of producer number p is p in 64 hex digits, as the producers' own.
+    # The blocks of producer number p pay the address p, in 64 hex digits.
     "$miner_bin" --mining-rpc "http://127.0.0.1:$((base + 40 + producer))/" \
         --mining-cookie-file "$cookie_dir/producer-$producer.cookie" \
         --reward-address "$(printf '%064x' "$((producer + 1))")" \
