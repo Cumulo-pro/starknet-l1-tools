@@ -1,0 +1,91 @@
+{
+ "generated_at": "2026-12-26T02:48:06Z",
+ "upstream_commit": "5ddbf15aed06c8a639a30761b05449ce5db964b5",
+ "run": {
+  "duration_secs": 3600,
+  "block_interval_target_secs": 10
+ },
+ "network": {
+  "network_id": 4242,
+  "scheme": "SLH-BLAKE2s-128s",
+  "genesis_hash": "0xe0b36216db7003a8031a25190ab6140ce6cfa57e2577b0fc20e6664d1236ccae"
+ },
+ "chain": {
+  "height": 384,
+  "tip_hash": "0x437280f250ab8e0cc1ce1a11cd312ccab86481b4578aa35ac2b4184dba61523b",
+  "blocks_exported": 384,
+  "transactions": 1789,
+  "blocks_with_txs": 344,
+  "blocks_by_reward_address": {
+   "0x0000000000000000000000000000000000000000000000000000000000000001": 136,
+   "0x0000000000000000000000000000000000000000000000000000000000000003": 131,
+   "0x0000000000000000000000000000000000000000000000000000000000000002": 117
+  }
+ },
+ "block_interval_secs": {
+  "mean": 9.36,
+  "median": 6,
+  "p95": 28,
+  "max": 58
+ },
+ "mining": {
+  "miners": 3,
+  "seals_sent": 384,
+  "seals_stale": 0,
+  "stale_rate": 0.0,
+  "hashes": 66422726120,
+  "difficulty_hashes": 162291504
+ },
+ "payments": {
+  "sent": 1794,
+  "confirmed_now": 1772,
+  "mean_inclusion_secs": 19.43
+ },
+ "processes": {
+  "producer-0": {
+   "height": 384,
+   "tip_hash_prefix": 74159068696747,
+   "peers": 2,
+   "reorgs": 0,
+   "blocks_dropped": 0,
+   "reorg_max_depth": 0,
+   "own_blocks": 136,
+   "invalid_signatures": 0,
+   "invalid_blocks": 0
+  },
+  "producer-1": {
+   "height": 384,
+   "tip_hash_prefix": 74159068696747,
+   "peers": 2,
+   "reorgs": 0,
+   "blocks_dropped": 0,
+   "reorg_max_depth": 0,
+   "own_blocks": 117,
+   "invalid_signatures": 0,
+   "invalid_blocks": 0
+  },
+  "producer-2": {
+   "height": 384,
+   "tip_hash_prefix": 74159068696747,
+   "peers": 1,
+   "reorgs": 0,
+   "blocks_dropped": 0,
+   "reorg_max_depth": 0,
+   "own_blocks": 131,
+   "invalid_signatures": 0,
+   "invalid_blocks": 0
+  },
+  "tx-simulator": {
+   "height": 384,
+   "tip_hash_prefix": 74159068696747,
+   "peers": 1,
+   "reorgs": 0,
+   "blocks_dropped": 0,
+   "reorg_max_depth": 0,
+   "own_blocks": 0,
+   "invalid_signatures": 0,
+   "invalid_blocks": 0
+  }
+ },
+ "processes_at_top_agree": true
+}
