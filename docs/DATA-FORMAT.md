@@ -1,6 +1,6 @@
 # Data format
 
-> **Current.** Applies to version 0.6.
+> **Current.** Applies to version 0.8.
 
 The workflows publish to the `data` branch. Files are plain JSON and can be read from `https://raw.githubusercontent.com/Cumulo-pro/starknet-l1-tools/data/<path>`.
 
@@ -41,8 +41,9 @@ The data behind Cumulo's Starknet L1 explorer, replaced by each daily run. Its o
 | Field | Meaning |
 |---|---|
 | `upstream_commit` | The starknet-l1 commit the binary was built from |
+| `upstream_skipped` | Since 0.8: a newer commit that failed at the start and that this run replaces; `null` normally |
 | `run` | Duration and target block interval |
-| `network` | Network id, signature scheme, genesis hash |
+| `network` | Network id (a name since 0.8, a number before), signature schemes, genesis hash |
 | `chain` | Height, tip hash, blocks, transactions, blocks with transactions, blocks per reward address (producer) |
 | `block_interval_secs` | Mean, median, 95th percentile and maximum of the time between consecutive blocks, from their timestamps |
 | `mining` | Miners, seals sent (proofs a producer accepted), stale seals (refused), stale rate, hashes, difficulty at the end |

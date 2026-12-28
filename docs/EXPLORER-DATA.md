@@ -1,6 +1,6 @@
 # Explorer data
 
-> **Current.** Applies to version 0.7. Format version 1. The node renamed much of its API in December 2026; these files keep their names, and what changed is marked "since 0.6".
+> **Current.** Applies to version 0.8. Format version 1. The node renamed much of its API in December 2026; these files keep their names, and what changed is marked "since 0.6".
 
 The data behind Cumulo's Starknet L1 explorer. Until the public testnet, it comes from the daily devnet run ([`devnet-snapshot`](../.github/workflows/devnet-snapshot.yml)) and is replaced by each new run. From the testnet on, the same files will come from Cumulo's own node, so a page built on them keeps working.
 
@@ -49,8 +49,8 @@ The files are static JSON. `raw.githubusercontent.com` allows reads from other s
 | Field | Content |
 |---|---|
 | `format_version` | `1`. A breaking change raises it |
-| `source` | `kind` (`devnet-daily` today), `description`, `upstream_commit`, `run` (duration and target interval), `generated_at` |
-| `network` | The node's `spq_getNetwork`: `network_id`, `genesis_hash`, `schemes` (names since 0.6, wire IDs before), `tx_versions`, `block_interval_seconds` (also as `block_interval_secs`), `funded_accounts`, `api_version`… The exporter adds `scheme`, the names of the schemes |
+| `source` | `kind` (`devnet-daily` today), `description`, `upstream_commit`, `upstream_skipped` (since 0.8: a newer commit that failed at the start, so the run uses the last one that worked; `null` normally), `run` (duration and target interval), `generated_at` |
+| `network` | The node's `spq_getNetwork`: `chain_id` (the network's name, since 0.8), `network_id` (a number until 0.7, the same name as `chain_id` since), `genesis_hash`, `schemes` (names since 0.6, wire IDs before), `tx_versions`, `block_interval_seconds` (also as `block_interval_secs`), `funded_accounts`, `api_version`… The exporter adds `scheme`, the names of the schemes |
 | `tip` | `hash`, `height`, `timestamp`, `next_base_price` (`null` since 0.7) |
 | `fee_model` | Since 0.7, `first_price`: a transaction pays `gas` × its price, all of it to the producer. Absent before, when the base price was burned and a priority fee paid on top |
 | `totals` | `blocks`, `transactions`, `transfers`, `accounts`, `volume`, `fees_burned`, `fees_priority`; `actions` (transactions by `action`); `delayed`: `requested`, `waiting`, `released`, `dropped` and `queued_volume` (still waiting at the end of the run) |
@@ -66,7 +66,7 @@ The files are static JSON. `raw.githubusercontent.com` allows reads from other s
 | Field | Content |
 |---|---|
 | `hash`, `height`, `parent_hash`, `timestamp`, `tx_list_commitment`, `release_commitment` | From the node |
-| `interval_secs` | Seconds since the parent's timestamp; `null` for blocks 0 and 1 (genesis has a fixed timestamp) |
+| `interval_secs` | Seconds since the parent's timestamp; `null` for blocks 0 and 1 (genesis has a fixed timestamp until 0.7, and the time the run started since) |
 | `seen_at` | When the node's API first showed the block; `null` if not observed |
 | `gas`, `base_price`, `reward_address` | From the node. `base_price` is `null` since 0.7. `reward_address` is the producer's |
 | `gas_exact` | `true` when the transactions' gas, computed by the exporter, adds up to `gas` |

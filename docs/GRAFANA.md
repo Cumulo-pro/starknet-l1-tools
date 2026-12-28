@@ -1,6 +1,6 @@
 # Grafana dashboard
 
-> **Current.** Applies to version 0.7.
+> **Current.** Applies to version 0.8.
 
 [`grafana/starknet-l1.json`](../grafana/starknet-l1.json) is a Grafana dashboard for Starknet L1 processes: producers, miners, relays and the transaction simulator. It reads the Prometheus metrics every process exposes with `--metrics-listen` (`spq_*`, documented upstream in [`docs/DEVNET.md`](https://github.com/starkware-libs/starknet-l1/blob/main/docs/DEVNET.md)). Nothing in it is specific to this repository: it works on any network the processes join.
 
