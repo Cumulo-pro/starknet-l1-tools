@@ -6,6 +6,11 @@
 # times a day and a scheduled run stops at once if today's snapshot is already published.
 # A run started by hand always runs.
 #
+# Upstream changes often, and some changes need changes here. If the newest commit fails at the
+# start, the run is repeated with the commit of the last published snapshot, so the day has its
+# data. The data says so (`upstream_skipped`), and the workflow still ends as failed, after
+# publishing, because the scripts need work.
+#
 # Security model (docs/SECURITY-MODEL.md): the job that runs upstream code can only read this
 # repository and gets no secrets; a separate job that runs no upstream code publishes.
 name: devnet-snapshot
@@ -58,9 +63,11 @@ jobs:
     needs: due
     if: needs.due.outputs.run == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 150
+    timeout-minutes: 180
     permissions:
       contents: read
+    outputs:
+      skipped: ${{ steps.fallback.outputs.skipped }}
     steps:
       - name: Check out this repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -92,16 +99,68 @@ jobs:
           restore-keys: cargo-
 
       - name: Build the node, the miner and the transaction simulator
+        id: build
+        continue-on-error: true
         working-directory: upstream
         run: cargo build --release --locked -p starknet-pq-devnet -p starknet-pq-tx-simulator
 
       - name: Run the devnet and export it
+        id: run
+        if: steps.build.outcome == 'success'
+        continue-on-error: true
         env:
           SPQ_BIN: ${{ github.workspace }}/upstream/target/release/spq-devnet
           OUT_DIR: ${{ github.workspace }}/out
           DURATION_MINUTES: ${{ inputs.duration_minutes || 60 }}
           BLOCK_INTERVAL_SECS: ${{ inputs.block_interval_secs || 10 }}
           UPSTREAM_COMMIT: ${{ steps.upstream.outputs.commit }}
+        run: DURATION_SECS=$((DURATION_MINUTES * 60)) bash tools/scripts/devnet-snapshot.sh
+
+      # From here to the upload: only if the newest commit failed.
+      - name: Choose the commit of the last published snapshot
+        id: fallback
+        if: steps.run.outcome != 'success'
+        env:
+          FAILED: ${{ steps.upstream.outputs.commit }}
+          SUMMARY: https://raw.githubusercontent.com/${{ github.repository }}/data/snapshots/latest/summary.json
+        run: |
+          good=$(bash tools/scripts/fallback_commit.sh out "$FAILED" "$SUMMARY")
+          echo "commit=$good" >> "$GITHUB_OUTPUT"
+          echo "skipped=$FAILED" >> "$GITHUB_OUTPUT"
+          mkdir -p out && mv out out-skipped
+
+      - name: Upload the logs of the failed run
+        if: steps.fallback.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: devnet-snapshot-skipped
+          path: out-skipped/
+          retention-days: 30
+
+      - name: Check out the fallback commit
+        if: steps.fallback.outcome == 'success'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: starkware-libs/starknet-l1
+          ref: ${{ steps.fallback.outputs.commit }}
+          path: upstream
+          clean: false # keeps target/, so only what differs is built
+          persist-credentials: false
+
+      - name: Build the fallback commit
+        if: steps.fallback.outcome == 'success'
+        working-directory: upstream
+        run: cargo build --release --locked -p starknet-pq-devnet -p starknet-pq-tx-simulator
+
+      - name: Run the devnet with the fallback commit and export it
+        if: steps.fallback.outcome == 'success'
+        env:
+          SPQ_BIN: ${{ github.workspace }}/upstream/target/release/spq-devnet
+          OUT_DIR: ${{ github.workspace }}/out
+          DURATION_MINUTES: ${{ inputs.duration_minutes || 60 }}
+          BLOCK_INTERVAL_SECS: ${{ inputs.block_interval_secs || 10 }}
+          UPSTREAM_COMMIT: ${{ steps.fallback.outputs.commit }}
+          UPSTREAM_SKIPPED: ${{ steps.fallback.outputs.skipped }}
         run: DURATION_SECS=$((DURATION_MINUTES * 60)) bash tools/scripts/devnet-snapshot.sh
 
       - name: Upload the export
@@ -135,3 +194,18 @@ jobs:
 
       - name: Publish to the data branch
         run: bash scripts/publish_data.sh snapshot "$RUNNER_TEMP/in"
+
+  # Fails on purpose, after publishing, so that a day on an older commit does not go unnoticed.
+  upstream-changed:
+    needs: [snapshot, publish]
+    if: needs.snapshot.outputs.skipped != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Report that the newest upstream commit needs work here
+        env:
+          SKIPPED: ${{ needs.snapshot.outputs.skipped }}
+        run: |
+          echo "::error title=The scripts need an update::Today's data is published, but with the last commit that worked: StarkWare's ${SKIPPED:0:7} fails with these scripts. The reason is in the annotation of the snapshot job."
+          exit 1
