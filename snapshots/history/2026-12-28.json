@@ -1,0 +1,92 @@
+{
+ "generated_at": "2026-12-28T16:01:38Z",
+ "upstream_commit": "524cb2b614447dbfc4b5674a1927c57d9d81fe2a",
+ "upstream_skipped": null,
+ "run": {
+  "duration_secs": 3600,
+  "block_interval_target_secs": 10
+ },
+ "network": {
+  "network_id": "SNL1_DEVNET",
+  "scheme": "SLH-DSA-SHA2-128s, SLH-BLAKE2s-128s, SLH-BLAKE2s-128f, SLH-DSA-SHA2-128f",
+  "genesis_hash": "0xab401d8097a26f15f2761809f55c349d5ad18fe9aefa20c5981c2946c32e6c4d"
+ },
+ "chain": {
+  "height": 403,
+  "tip_hash": "0xb0c29fcace6182b2cd937ce01ce58fa21492b4bc21a4e36e8851ff8577dd73e8",
+  "blocks_exported": 403,
+  "transactions": 1810,
+  "blocks_with_txs": 362,
+  "blocks_by_reward_address": {
+   "0x0000000000000000000000000000000000000000000000000000000000000001": 142,
+   "0x0000000000000000000000000000000000000000000000000000000000000003": 132,
+   "0x0000000000000000000000000000000000000000000000000000000000000002": 129
+  }
+ },
+ "block_interval_secs": {
+  "mean": 9.01,
+  "median": 6.0,
+  "p95": 28,
+  "max": 47
+ },
+ "mining": {
+  "miners": 3,
+  "seals_sent": 404,
+  "seals_stale": 0,
+  "stale_rate": 0.0,
+  "hashes": 53016756029,
+  "difficulty_hashes": 142212013
+ },
+ "payments": {
+  "sent": 1796,
+  "confirmed_now": 1793,
+  "mean_inclusion_secs": 10.46
+ },
+ "processes": {
+  "producer-0": {
+   "height": 403,
+   "tip_hash_prefix": 194349951012449,
+   "peers": 2,
+   "reorgs": 0,
+   "blocks_dropped": 0,
+   "reorg_max_depth": 0,
+   "own_blocks": 142,
+   "invalid_signatures": 0,
+   "invalid_blocks": 0
+  },
+  "producer-1": {
+   "height": 403,
+   "tip_hash_prefix": 194349951012449,
+   "peers": 2,
+   "reorgs": 0,
+   "blocks_dropped": 0,
+   "reorg_max_depth": 0,
+   "own_blocks": 129,
+   "invalid_signatures": 0,
+   "invalid_blocks": 0
+  },
+  "producer-2": {
+   "height": 403,
+   "tip_hash_prefix": 194349951012449,
+   "peers": 1,
+   "reorgs": 1,
+   "blocks_dropped": 1,
+   "reorg_max_depth": 1,
+   "own_blocks": 132,
+   "invalid_signatures": 0,
+   "invalid_blocks": 0
+  },
+  "tx-simulator": {
+   "height": 403,
+   "tip_hash_prefix": 194349951012449,
+   "peers": 1,
+   "reorgs": 0,
+   "blocks_dropped": 0,
+   "reorg_max_depth": 0,
+   "own_blocks": 0,
+   "invalid_signatures": 0,
+   "invalid_blocks": 0
+  }
+ },
+ "processes_at_top_agree": true
+}

@@ -1,24 +1,28 @@
 {
  "api_version": "0.1.0",
- "network_id": 4242,
- "genesis_hash": "0xe0b36216db7003a8031a25190ab6140ce6cfa57e2577b0fc20e6664d1236ccae",
+ "chain_id": "SNL1_DEVNET",
+ "genesis_hash": "0xab401d8097a26f15f2761809f55c349d5ad18fe9aefa20c5981c2946c32e6c4d",
  "schemes": [
-  "slh_blake2s_128s"
+  "slh_dsa_sha2_128s",
+  "slh_blake2s_128s",
+  "slh_blake2s_128f",
+  "slh_dsa_sha2_128f"
  ],
  "tx_versions": [
   1
  ],
  "block_interval_seconds": 10,
- "max_future_timestamp_seconds": 60,
+ "max_future_timestamp_seconds": 30,
  "funded_accounts": 2,
  "node_commit": null,
  "fee_params": {
-  "min_price": "10000000000",
-  "max_price": "200000000000000"
+  "min_price": "100000000000",
+  "max_price": "1300000000000000"
  },
  "delay_params": {
-  "block_release_gas_limit": "30000000"
+  "block_release_gas_limit": "450000000"
  },
+ "network_id": "SNL1_DEVNET",
  "block_interval_secs": 10,
- "scheme": "SLH-BLAKE2s-128s"
+ "scheme": "SLH-DSA-SHA2-128s, SLH-BLAKE2s-128s, SLH-BLAKE2s-128f, SLH-DSA-SHA2-128f"
 }
