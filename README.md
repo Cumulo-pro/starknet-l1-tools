@@ -2,7 +2,7 @@
 
 <img src="assets/banner.png" alt="starknet-l1-tools: open tooling for Starknet L1 operators, by Cumulo" width="100%">
 
-![Version](https://img.shields.io/badge/version-0.7-FFA500?labelColor=321A0C)
+![Version](https://img.shields.io/badge/version-0.8-FFA500?labelColor=321A0C)
 ![Upstream](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FCumulo-pro%2Fstarknet-l1-tools%2Fdata%2Fstatus%2Fcompat.json)
 ![Grafana](https://img.shields.io/badge/Grafana-13.4-606C37?labelColor=321A0C)
 ![Runs on](https://img.shields.io/badge/runs%20on-GitHub%20Actions-606C37?labelColor=321A0C)
@@ -22,7 +22,8 @@ What changes in each version, newest first.
 
 | Version | Date | In short |
 |---|---|---|
-| **0.7** (current) | 25 December 2026 | Follows the transaction simulator as a program of its own, nodes without a producer number and the new fees, paid whole to the producer |
+| **0.8** (current) | 28 December 2026 | Follows the named networks, the new gas schedule and the four signature schemes, and falls back to the last commit that worked when a new one fails |
+| 0.7 | 25 December 2026 | Follows the transaction simulator as a program of its own, nodes without a producer number and the new fees, paid whole to the producer |
 | 0.6 | 21 December 2026 | Follows the reworked upstream API (head, policies, integers as strings) and rehearses the export after a minute |
 | 0.5 | 18 December 2026 | Follows the separate `spq-miner` and `tx-simulator` programs, the new metric names and the shorter transaction encoding |
 | 0.4 | 15 December 2026 | Miners on the producers' mining calls, and delayed transfers, config changes and alerts in the explorer data |
@@ -32,6 +33,25 @@ What changes in each version, newest first.
 | 0.1 | 10 December 2026 | Upstream compatibility check and daily devnet snapshot |
 
 <details open>
+<summary><b>Version 0.8 (28 December 2026)</b></summary>
+
+Follows upstream commit `524cb2b`, where a network has a name instead of a number, a node joins the testnet unless told otherwise, and gas depends on the signature scheme.
+
+**🔼 Improved**
+- [`devnet-snapshot.sh`](scripts/devnet-snapshot.sh) starts every process with `--devnet`, a chain ID (`SNL1_DEVNET`) and the time of the run as the genesis time, which the new difficulty adjustment counts from.
+- Per-transaction gas follows the new schedule: each signature by its scheme and size, new accounts, delayed transfers, and config changes by how much they add to the config in force.
+- Explorer data: `network_id` holds the network's name, also in `chain_id`. Delays are read as levels, as the node now writes them, and published in seconds as before. Format version 1.
+
+**➕ Added**
+- [`devnet-snapshot`](.github/workflows/devnet-snapshot.yml) repeats the run with the commit of the last published snapshot if the newest one fails at the start, so a day keeps its data. The workflow still ends as failed, after publishing. [`fallback_commit.sh`](scripts/fallback_commit.sh) decides.
+- Summary and explorer data: `upstream_skipped`, the newer commit such a run replaces.
+
+**🐛 Fixed**
+- [`export_chain.py`](scripts/export_chain.py) no longer fails when no payment is in a block yet.
+
+</details>
+
+<details>
 <summary><b>Version 0.7 (25 December 2026)</b></summary>
 
 Follows upstream commit `5ddbf15`, where every node can produce blocks, the transaction simulator is a program of its own and a transaction pays its gas at one price.
@@ -281,6 +301,7 @@ grafana/screenshot.py                   screenshots in light and dark
 grafana/prometheus-devnet.yml           Prometheus configuration for the devnet
 grafana/provisioning/                   Grafana provisioning for the preview
 scripts/devnet-snapshot.sh              runs the network and exports it
+scripts/fallback_commit.sh              picks an older upstream commit when the newest fails
 scripts/metrics_to_json.py              Prometheus text to one JSON line
 scripts/export_chain.py                 blocks and summary from the JSON-RPC API
 scripts/export_explorer.py              explorer data from the JSON-RPC API
