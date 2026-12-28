@@ -6,7 +6,7 @@ Reads <run dir>/summary.json, network.json, metrics-samples.jsonl and, if the ti
 reorgs.jsonl and seen.jsonl. Writes <run dir>/explorer/.
 
 Per-transaction gas is not in the API. It is computed with the node's gas schedule
-(starknet-pq-ledger-core/src/gas.rs) and checked against each block's gas, which the API gives and which is
+(starknet-pq-ledger-core/src/inclusion_gas.rs) and checked against each block's gas, which the API gives and which is
 the sum of its transactions' gas: a block whose transactions do not add up to it is marked
 "gas_exact": false.
 
@@ -38,14 +38,27 @@ HISTORY_CAP = 200  # newest entries kept per account
 RECENT = 25  # blocks and transactions on the home page
 BATCH = 50  # the API's batch limit
 
-# Gas schedule of the node (starknet-pq-ledger-core/src/gas.rs and transaction.rs) at the commit this
-# repository was last checked against. The check against block gas tells when it changes.
-SIGNATURE_GAS = 50_000
-BALANCE_CHANGE_GAS = 500
+# Gas schedule of the node (starknet-pq-ledger-core/src/inclusion_gas.rs, authorization.rs and
+# transaction.rs) at the commit this repository was last checked against. The check against block
+# gas tells when it changes.
 BODY_BYTE_GAS = 16
-RECORD_CREATE_GAS = 20_000
-DELAYED_ROW_GAS = 20_000
-POLICY_BYTE_GAS = 64
+SIGNATURE_BYTE_GAS = 2
+SENDER_UPDATE_GAS = 1_000
+POLICY_READ_GAS = 500  # the sender's policy, and the guardian's if it signs
+WATCHER_READ_GAS = 4_000
+CREDIT_GAS = 1_000
+RECORD_CREATE_GAS = 1_000_000
+QUEUE_REQUEST_GAS = 50_000
+QUEUE_RECIPIENT_GAS = 35_000
+FIRST_POLICY_GAS = 1_000_000
+REPLACED_POLICY_BYTE_GAS = 256
+NEW_POLICY_BYTE_GAS = 2_048
+ALERT_GAS = 5_000
+# Per scheme: the gas of verifying a signature, and the signature's bytes.
+SCHEME_GAS = {"slh_blake2s_128s": (40_000, 7_856), "slh_dsa_sha2_128s": (50_000, 7_856),
+              "slh_blake2s_128f": (110_000, 17_088), "slh_dsa_sha2_128f": (135_000, 17_088)}
+PUBLIC_KEY_BYTES = 33  # with the scheme's tag
+ROLE_COUNT_BYTES = 2  # how many keys of the sender and of the guardian signed
 # A body: version 1, sender 32, nonce 8, price 16, action tag 1; then the payload;
 # then the metadata flag 1.
 BODY_FIXED_BYTES = 59
@@ -55,15 +68,15 @@ TRANSFERS_COUNT_BYTES = 1
 TRANSFER_BYTES = 48
 ALERT_PAYLOAD_BYTES = 1
 DIGEST_BYTES = 32
+AMOUNT_BYTES = 16
 
 # The node's names of the actions, and the names these files have used since version 0.4.
 ACTIONS = {"transfer": "transfers", "change_policy": "change_definition", "alert": "alert"}
-# The node's names of the delays, in seconds (starknet-pq-ledger-core/src/delay.rs).
-DELAYS = {"zero": 0, "ten_minutes": 600, "thirty_minutes": 1_800, "two_hours": 7_200, "six_hours": 21_600,
-          "one_day": 86_400, "two_days": 172_800, "four_days": 345_600, "one_week": 604_800,
-          "two_weeks": 1_209_600, "four_weeks": 2_419_200, "eight_weeks": 4_838_400}
+# The node's delay levels, 0 to 11, in seconds (starknet-pq-ledger-core/src/delay.rs).
+DELAYS = (0, 600, 1_800, 7_200, 21_600, 86_400, 172_800, 345_600, 604_800, 1_209_600, 2_419_200, 4_838_400)
+TWO_WEEKS = 1_209_600
 # The rule of an account that never changed its policy: its one key, at once.
-INITIAL_RULES = [{"guardian_required": False, "owner_threshold": 1, "delay": "zero"}]
+INITIAL_RULES = [{"guardian_required": False, "owner_threshold": 1, "delay_level": 0}]
 
 OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
@@ -96,28 +109,83 @@ def policy_bytes(policy):
     rows = len(policy["transfer_triplets"]) + len(policy["change_policy_triplets"])
     addresses = (policy["guardian"] is not None) + len(policy["watchers"])
     thresholds = (policy["threshold_as_guardian"] is not None) + (policy["threshold_as_watcher"] is not None)
-    return 7 + len(policy["keys"]) + slots * (1 + DIGEST_BYTES) + rows * 3 + addresses * DIGEST_BYTES + thresholds
+    return (7 + AMOUNT_BYTES + len(policy["keys"]) + slots * (1 + DIGEST_BYTES) + rows * 3
+            + addresses * DIGEST_BYTES + thresholds)
+
+
+class Policies:
+    """The policy of every account as the run goes on, which the gas of a transaction depends on.
+
+    An account's first change applies at once. Later ones wait the delay of their rule and apply by
+    themselves (account_policy_state.rs). Watchtower alerts, which can lengthen that wait, are not
+    followed: the check against the block's gas tells if one mattered.
+    """
+
+    def __init__(self):
+        self.stored, self.pending = {}, {}  # pending: address -> (policy, requested at, delay)
+
+    def in_force(self, address, now):
+        pending = self.pending.get(address)
+        if pending and now >= pending[1] + pending[2]:
+            return pending[0]
+        return self.stored.get(address)
+
+    def history_read(self, address, now):
+        """The watchers whose past alerts the node reads to tell if a change is due."""
+        pending = self.pending.get(address)
+        if pending and pending[2] < TWO_WEEKS and now < pending[1] + TWO_WEEKS:
+            return set(self.stored[address]["watchers"])
+        return set()
+
+    def change(self, address, policy, rule, now):
+        active = self.in_force(address, now)
+        self.pending.pop(address, None)
+        delay = DELAYS[active["change_policy_triplets"][rule]["delay_level"]] if active else 0
+        if delay:
+            self.stored[address], self.pending[address] = active, (policy, now, delay)
+        else:
+            self.stored[address] = policy
+
+
+def state_gas(tx, policies, now):
+    """The part of a transaction's gas that depends on its sender's policy and its watchers."""
+    active, watchers, gas = policies.in_force(tx["sender"], now), policies.history_read(tx["sender"], now), 0
+    if tx["action"] != "alert" and active:
+        watchers |= set(active["watchers"])
+        if tx["signed_by"]["guardian"] and active["guardian"]:
+            watchers |= policies.history_read(active["guardian"], now)
+    if tx["action"] == "change_definition":
+        size = policy_bytes(tx["proposed_policy"])
+        if active is None:
+            gas = FIRST_POLICY_GAS + size * NEW_POLICY_BYTE_GAS
+        else:
+            replaced = min(size, policy_bytes(active))
+            gas = replaced * REPLACED_POLICY_BYTE_GAS + (size - replaced) * NEW_POLICY_BYTE_GAS
+    return gas + len(watchers) * WATCHER_READ_GAS
 
 
 def tx_gas(tx, created):
-    """Gas of a transaction (gas.rs, action_gas).
+    """Gas of a transaction (inclusion_gas.rs, calculate).
 
     created: records the transaction creates (paid) or pays for (delayed).
     """
-    n, effect_gas = len(tx["transfers"]), 0
+    n, effect_gas = len(tx["transfers"]), tx["state_gas"]
     if tx["action"] == "transfers":
         payload = TRIPLET_INDEX_BYTES + TRANSFERS_COUNT_BYTES + n * TRANSFER_BYTES
-        effect_gas = n * BALANCE_CHANGE_GAS + created * RECORD_CREATE_GAS
+        effect_gas += n * CREDIT_GAS + created * RECORD_CREATE_GAS
         if tx["effect"] == "delayed":
-            effect_gas += DELAYED_ROW_GAS
+            effect_gas += QUEUE_REQUEST_GAS + n * QUEUE_RECIPIENT_GAS
     elif tx["action"] == "change_definition":
-        policy = policy_bytes(tx["proposed_policy"])
-        payload = TRIPLET_INDEX_BYTES + policy
-        effect_gas = policy * POLICY_BYTE_GAS
+        payload = TRIPLET_INDEX_BYTES + policy_bytes(tx["proposed_policy"])
     else:
         payload = ALERT_PAYLOAD_BYTES
+        effect_gas += ALERT_GAS
     body = BODY_FIXED_BYTES + payload + (METADATA_BYTES if tx["metadata"] else 0)
-    return tx["signatures"] * SIGNATURE_GAS + body * BODY_BYTE_GAS + BALANCE_CHANGE_GAS + effect_gas
+    signatures = sum(verify + PUBLIC_KEY_BYTES * BODY_BYTE_GAS + size * SIGNATURE_BYTE_GAS
+                     for verify, size in (SCHEME_GAS[scheme] for scheme in tx["schemes"]))
+    policies_read = 2 if tx["signed_by"]["guardian"] else 1
+    return (signatures + (body + ROLE_COUNT_BYTES) * BODY_BYTE_GAS + SENDER_UPDATE_GAS
+            + policies_read * POLICY_READ_GAS + effect_gas)
 
 
 def read_tx(entry):
@@ -127,12 +195,13 @@ def read_tx(entry):
         raise RuntimeError(f"the node does not hold the body of {entry['tx_hash']}")
     if body["action"] not in ACTIONS:
         raise RuntimeError(f"unknown action {body['action']!r}")
-    owner, guardian = len(entry["sender_signers"]), len(entry["guardian_signers"])
+    owner, guardian = entry["sender_signers"], entry["guardian_signers"]
     return {"hash": entry["tx_hash"], "sender": body["sender"], "nonce": int(body["nonce"]),
             "price": body["price"], "action": ACTIONS[body["action"]],
             "transfers": body.get("transfers") or [], "proposed_policy": body.get("proposed_policy"),
-            "metadata": body["metadata"], "effect": entry.get("effect"), "signatures": owner + guardian,
-            "signed_by": {"owner": owner > 0, "guardian": guardian > 0}}
+            "triplet_index": body.get("triplet_index"), "metadata": body["metadata"], "effect": entry.get("effect"),
+            "schemes": [key["scheme"] for key in owner + guardian],
+            "signed_by": {"owner": bool(owner), "guardian": bool(guardian)}}
 
 
 def read_block(block):
@@ -157,7 +226,7 @@ def policy_rules(policy):
     """A policy as the explorer shows it: key count, rules, guardian and watchtowers."""
     def rules(rows):
         return [{"owner_signatures": r["owner_threshold"], "guardian": r["guardian_required"],
-                 "delay_seconds": DELAYS[r["delay"]]} for r in rows]
+                 "delay_seconds": DELAYS[r["delay_level"]]} for r in rows]
 
     return {"keys": len(policy["keys"]), "transfer_rules": rules(policy["transfer_triplets"]),
             "change_rules": rules(policy["change_policy_triplets"]),
@@ -226,6 +295,7 @@ def main() -> None:
         url, "spq_getTransactionStatus", [{"hash": h} for h in waits])) if s.get("delayed")}
 
     known = set()  # addresses with a record, as far as this run shows
+    policies = Policies()
     accounts = {}
     tx_index = {}
     delayed = {}  # hash of a delayed transfer's request -> its tx entry
@@ -277,13 +347,19 @@ def main() -> None:
         # decides when unsure.
         guesses, seen_here = [], set()
         for tx in txs:
+            # In block order: a change of policy can alter the gas of the next transaction.
+            tx["state_gas"] = state_gas(tx, policies, block["timestamp"])
+            if tx["action"] == "change_definition":
+                policies.change(tx["sender"], tx["proposed_policy"], tx["triplet_index"], block["timestamp"])
             known.add(tx["sender"])
             created = 0
             for t in tx["transfers"]:
                 r = t["recipient"]
                 if r not in known and r not in seen_here:
                     created += 1
-                    seen_here.add(r)
+                    # A delayed transfer pays for the record, which exists once it is released.
+                    if tx["effect"] == "paid":
+                        seen_here.add(r)
             guesses.append(created)
         extra = block["gas"] - sum(tx_gas(tx, 0) for tx in txs)
         created_list, exact = guesses, extra == sum(guesses) * RECORD_CREATE_GAS
@@ -347,7 +423,8 @@ def main() -> None:
                 for t in tx["transfers"]:
                     account(t["recipient"], height)
 
-        # Genesis carries a fixed timestamp, so block 1 has no meaningful interval.
+        # Genesis carries the time the run started, before any miner was up: block 1 has no
+        # meaningful interval.
         interval = None if prev_ts is None or height <= 1 else block["timestamp"] - prev_ts
         prev_ts = block["timestamp"]
         blocks.append({
@@ -498,7 +575,8 @@ def main() -> None:
         "format_version": FORMAT_VERSION,
         "source": {"kind": "devnet-daily",
                    "description": "A one-hour devnet run on a GitHub runner by Cumulo's starknet-l1-tools. Not a public network.",
-                   "upstream_commit": commit, "run": run_summary.get("run"),
+                   "upstream_commit": commit, "upstream_skipped": run_summary.get("upstream_skipped"),
+                   "run": run_summary.get("run"),
                    "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())},
         "network": network,
         "tip": {"hash": tip["hash"], "height": tip["height"], "timestamp": tip["timestamp"],

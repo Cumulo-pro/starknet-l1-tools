@@ -7,8 +7,9 @@
 # signed payments. A miner is a program of its own (spq-miner) and no node: it asks
 # one producer for work over that producer's mining port, with the credentials in the cookie file
 # the producer writes, and its blocks pay the reward address the miner names. So that every producer
-# makes blocks, each one has its own miner. The difficulty adjustment is on, so the block
-# interval holds whatever the machine's hash rate.
+# makes blocks, each one has its own miner. The difficulty follows a schedule of one block per
+# interval since the genesis block, so the interval holds whatever the machine's hash rate. For
+# that the genesis block is stamped with the time the run starts.
 #
 #   SPQ_BIN=/path/to/spq-devnet scripts/devnet-snapshot.sh
 #
@@ -27,10 +28,14 @@
 #   MINER_THREADS         hashing threads of each miner (default 1)
 #   DIFFICULTY            expected hashes per block at the start (default 3000000 x
 #                         BLOCK_INTERVAL_SECS x the number of miners, about one CPU core of a CI
-#                         runner per miner); the adjustment corrects it every 60 blocks
+#                         runner per miner); the adjustment corrects it at every block
 #   TXS_PER_BLOCK         payments the simulator sends per block interval (default 5)
 #   BASE_PORT             first local port; the script uses BASE_PORT to BASE_PORT+199 (default 19000)
+#   CHAIN_ID              the network's name, uppercase letters, digits and underscores (default
+#                         SNL1_DEVNET, the node's own default)
 #   UPSTREAM_COMMIT       the starknet-l1 commit the binary was built from, recorded in the summary
+#   UPSTREAM_SKIPPED      a newer commit that failed and that this run replaces, recorded too (default
+#                         none; see scripts/fallback_commit.sh)
 #   MIN_HEIGHT            fail if the chain ends below this height (default 10)
 #
 # Everything listens on 127.0.0.1 only. Nothing is read from or sent to another host. The
@@ -55,6 +60,7 @@ miner_threads=${MINER_THREADS:-1}
 txs=${TXS_PER_BLOCK:-5}
 base=${BASE_PORT:-19000}
 commit=${UPSTREAM_COMMIT:-unknown}
+chain_id=${CHAIN_ID:-SNL1_DEVNET}
 min_height=${MIN_HEIGHT:-10}
 script_dir=$(cd "$(dirname "$0")" && pwd)
 producers=3
@@ -66,11 +72,14 @@ miner_count=$((producers * miners_per_producer))
 difficulty=${DIFFICULTY:-$((3000000 * interval * miner_count))}
 
 mkdir -p "$out_dir/logs"
+rm -f "$out_dir/logs/rehearsed"
 out_dir=$(cd "$out_dir" && pwd)
 cookie_dir=$(mktemp -d)
 # The processes outlive the sampling by a margin, so the last reads still find them.
 run_secs=$((duration + 120))
-common=(--network 4242 --block-interval-secs "$interval" --difficulty "$difficulty" --run-secs "$run_secs" --status-secs 10)
+# Without --devnet a node joins the testnet. Every process must be given the same network rules.
+common=(--devnet --chain-id "$chain_id" --genesis-timestamp "$(date +%s)" --block-interval-secs "$interval"
+    --difficulty "$difficulty" --run-secs "$run_secs" --status-secs 10)
 api_port=$((base + 150))
 # Ports: producers BASE+0..2 (peers), BASE+40..42 (mining calls), BASE+100..102 (metrics);
 # transaction simulator BASE+99 (peer) and BASE+199 (metrics); the API on BASE+150; the miners'
@@ -190,6 +199,7 @@ rehearse() {
     export_run "$dir"
     rm -rf "$dir"
     rehearsed=1
+    : >"$out_dir/logs/rehearsed"  # read by fallback_commit.sh
     echo "export rehearsed"
 }
 

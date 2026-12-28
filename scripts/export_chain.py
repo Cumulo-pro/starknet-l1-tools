@@ -11,6 +11,7 @@ Only the standard library is used. The API is read with batches of up to 50 call
 """
 
 import json
+import os
 import statistics
 import sys
 import time
@@ -48,7 +49,9 @@ def network_info(answer):
     The node writes every integer wider than 32 bits as a string; the ones here fit a number.
     """
     info = dict(answer)
-    for key in ("network_id", "block_interval_seconds", "max_future_timestamp_seconds", "funded_accounts"):
+    # The node names its network since December 2026 (chain_id); it had a number before.
+    info.setdefault("network_id", info.get("chain_id"))
+    for key in ("block_interval_seconds", "max_future_timestamp_seconds", "funded_accounts"):
         if info.get(key) is not None:
             info[key] = int(info[key])
     info["block_interval_secs"] = info["block_interval_seconds"]
@@ -132,6 +135,7 @@ def main() -> None:
     summary = {
         "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "upstream_commit": commit,
+        "upstream_skipped": os.environ.get("UPSTREAM_SKIPPED") or None,
         "run": {"duration_secs": duration, "block_interval_target_secs": interval},
         "network": {
             "network_id": network.get("network_id"),
