@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-28T16:01:38Z",
+ "generated_at": "2026-12-29T01:19:57Z",
  "upstream_commit": "524cb2b614447dbfc4b5674a1927c57d9d81fe2a",
  "upstream_skipped": null,
  "run": {
@@ -9,76 +9,76 @@
  "network": {
   "network_id": "SNL1_DEVNET",
   "scheme": "SLH-DSA-SHA2-128s, SLH-BLAKE2s-128s, SLH-BLAKE2s-128f, SLH-DSA-SHA2-128f",
-  "genesis_hash": "0xab401d8097a26f15f2761809f55c349d5ad18fe9aefa20c5981c2946c32e6c4d"
+  "genesis_hash": "0x22681ad10666c6287a040e9397b6a1f4253d1236daad8283d5f559f0bcae15f9"
  },
  "chain": {
-  "height": 403,
-  "tip_hash": "0xb0c29fcace6182b2cd937ce01ce58fa21492b4bc21a4e36e8851ff8577dd73e8",
-  "blocks_exported": 403,
-  "transactions": 1810,
-  "blocks_with_txs": 362,
+  "height": 407,
+  "tip_hash": "0x15b0a55aa1cc72f37993615fd7ee8492bd34bd2facf768f59e08d252c3afe17d",
+  "blocks_exported": 407,
+  "transactions": 1816,
+  "blocks_with_txs": 369,
   "blocks_by_reward_address": {
-   "0x0000000000000000000000000000000000000000000000000000000000000001": 142,
-   "0x0000000000000000000000000000000000000000000000000000000000000003": 132,
-   "0x0000000000000000000000000000000000000000000000000000000000000002": 129
+   "0x0000000000000000000000000000000000000000000000000000000000000002": 139,
+   "0x0000000000000000000000000000000000000000000000000000000000000003": 130,
+   "0x0000000000000000000000000000000000000000000000000000000000000001": 138
   }
  },
  "block_interval_secs": {
-  "mean": 9.01,
+  "mean": 8.93,
   "median": 6.0,
-  "p95": 28,
-  "max": 47
+  "p95": 23,
+  "max": 57
  },
  "mining": {
   "miners": 3,
-  "seals_sent": 404,
+  "seals_sent": 407,
   "seals_stale": 0,
   "stale_rate": 0.0,
-  "hashes": 53016756029,
-  "difficulty_hashes": 142212013
+  "hashes": 53042081308,
+  "difficulty_hashes": 152232405
  },
  "payments": {
-  "sent": 1796,
-  "confirmed_now": 1793,
-  "mean_inclusion_secs": 10.46
+  "sent": 1800,
+  "confirmed_now": 1799,
+  "mean_inclusion_secs": 10.1
  },
  "processes": {
   "producer-0": {
-   "height": 403,
-   "tip_hash_prefix": 194349951012449,
+   "height": 407,
+   "tip_hash_prefix": 23848432607692,
    "peers": 2,
    "reorgs": 0,
    "blocks_dropped": 0,
    "reorg_max_depth": 0,
-   "own_blocks": 142,
+   "own_blocks": 138,
    "invalid_signatures": 0,
    "invalid_blocks": 0
   },
   "producer-1": {
-   "height": 403,
-   "tip_hash_prefix": 194349951012449,
+   "height": 407,
+   "tip_hash_prefix": 23848432607692,
    "peers": 2,
    "reorgs": 0,
    "blocks_dropped": 0,
    "reorg_max_depth": 0,
-   "own_blocks": 129,
+   "own_blocks": 139,
    "invalid_signatures": 0,
    "invalid_blocks": 0
   },
   "producer-2": {
-   "height": 403,
-   "tip_hash_prefix": 194349951012449,
+   "height": 407,
+   "tip_hash_prefix": 23848432607692,
    "peers": 1,
-   "reorgs": 1,
-   "blocks_dropped": 1,
-   "reorg_max_depth": 1,
-   "own_blocks": 132,
+   "reorgs": 0,
+   "blocks_dropped": 0,
+   "reorg_max_depth": 0,
+   "own_blocks": 130,
    "invalid_signatures": 0,
    "invalid_blocks": 0
   },
   "tx-simulator": {
-   "height": 403,
-   "tip_hash_prefix": 194349951012449,
+   "height": 407,
+   "tip_hash_prefix": 23848432607692,
    "peers": 1,
    "reorgs": 0,
    "blocks_dropped": 0,
