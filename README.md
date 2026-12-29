@@ -2,7 +2,7 @@
 
 <img src="assets/banner.png" alt="starknet-l1-tools: open tooling for Starknet L1 operators, by Cumulo" width="100%">
 
-![Version](https://img.shields.io/badge/version-0.8-FFA500?labelColor=321A0C)
+![Version](https://img.shields.io/badge/version-0.8.1-FFA500?labelColor=321A0C)
 ![Upstream](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FCumulo-pro%2Fstarknet-l1-tools%2Fdata%2Fstatus%2Fcompat.json)
 ![Grafana](https://img.shields.io/badge/Grafana-13.4-606C37?labelColor=321A0C)
 ![Runs on](https://img.shields.io/badge/runs%20on-GitHub%20Actions-606C37?labelColor=321A0C)
@@ -22,7 +22,8 @@ What changes in each version, newest first.
 
 | Version | Date | In short |
 |---|---|---|
-| **0.8** (current) | 28 December 2026 | Follows the named networks, the new gas schedule and the four signature schemes, and falls back to the last commit that worked when a new one fails |
+| **0.8.1** (current) | 29 December 2026 | Follows the network answer without its list of signature schemes |
+| 0.8 | 28 December 2026 | Follows the named networks, the new gas schedule and the four signature schemes, and falls back to the last commit that worked when a new one fails |
 | 0.7 | 25 December 2026 | Follows the transaction simulator as a program of its own, nodes without a producer number and the new fees, paid whole to the producer |
 | 0.6 | 21 December 2026 | Follows the reworked upstream API (head, policies, integers as strings) and rehearses the export after a minute |
 | 0.5 | 18 December 2026 | Follows the separate `spq-miner` and `tx-simulator` programs, the new metric names and the shorter transaction encoding |
@@ -33,6 +34,16 @@ What changes in each version, newest first.
 | 0.1 | 10 December 2026 | Upstream compatibility check and daily devnet snapshot |
 
 <details open>
+<summary><b>Version 0.8.1 (29 December 2026)</b></summary>
+
+Follows upstream commit `169161d`, where every network accepts the four signature schemes and `spq_getNetwork` no longer lists them.
+
+**🔼 Improved**
+- [`export_chain.py`](scripts/export_chain.py) fills in `schemes` when the node does not send it, so the published data keeps its shape. Format version 1.
+
+</details>
+
+<details>
 <summary><b>Version 0.8 (28 December 2026)</b></summary>
 
 Follows upstream commit `524cb2b`, where a network has a name instead of a number, a node joins the testnet unless told otherwise, and gas depends on the signature scheme.
