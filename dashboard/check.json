@@ -271,7 +271,7 @@
   {
    "panel": "Traffic by message",
    "ref": "A",
-   "series": 16,
+   "series": 20,
    "ok": true,
    "error": null
   },
@@ -285,7 +285,7 @@
   {
    "panel": "Handling time by message",
    "ref": "A",
-   "series": 16,
+   "series": 20,
    "ok": true,
    "error": null
   },
