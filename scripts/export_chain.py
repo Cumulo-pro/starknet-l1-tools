@@ -55,6 +55,8 @@ def network_info(answer):
         if info.get(key) is not None:
             info[key] = int(info[key])
     info["block_interval_secs"] = info["block_interval_seconds"]
+    # Since 25 December 2026 every network accepts all the schemes and the node no longer lists them.
+    info.setdefault("schemes", list(SCHEMES))
     info["scheme"] = ", ".join(SCHEMES.get(s, str(s)) for s in info["schemes"])
     return info
 
