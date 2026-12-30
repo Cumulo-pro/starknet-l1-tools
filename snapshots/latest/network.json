@@ -1,13 +1,7 @@
 {
  "api_version": "0.1.0",
  "chain_id": "SNL1_DEVNET",
- "genesis_hash": "0x22681ad10666c6287a040e9397b6a1f4253d1236daad8283d5f559f0bcae15f9",
- "schemes": [
-  "slh_dsa_sha2_128s",
-  "slh_blake2s_128s",
-  "slh_blake2s_128f",
-  "slh_dsa_sha2_128f"
- ],
+ "genesis_hash": "0x6afca31146590c39f48460a75665a4d930cf05f01039bc4bddbd44595f1dc2c4",
  "tx_versions": [
   1
  ],
@@ -22,7 +16,14 @@
  "delay_params": {
   "block_release_gas_limit": "450000000"
  },
+ "unsafe_schemes": [],
  "network_id": "SNL1_DEVNET",
  "block_interval_secs": 10,
+ "schemes": [
+  "slh_dsa_sha2_128s",
+  "slh_blake2s_128s",
+  "slh_blake2s_128f",
+  "slh_dsa_sha2_128f"
+ ],
  "scheme": "SLH-DSA-SHA2-128s, SLH-BLAKE2s-128s, SLH-BLAKE2s-128f, SLH-DSA-SHA2-128f"
 }
