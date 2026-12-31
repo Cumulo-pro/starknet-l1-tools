@@ -1,7 +1,7 @@
 {
  "api_version": "0.1.0",
  "chain_id": "SNL1_DEVNET",
- "genesis_hash": "0x6afca31146590c39f48460a75665a4d930cf05f01039bc4bddbd44595f1dc2c4",
+ "genesis_hash": "0x8f8308ece3e935428d586f5e7d53905be5eb86eb3afa682373f04435fb7f266b",
  "tx_versions": [
   1
  ],
