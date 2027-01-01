@@ -5,14 +5,14 @@ warn: the missing active toolchain `1.99.1-x86_64-unknown-linux-gnu` has been au
 warn: this might cause rustup commands to take longer time to finish than expected
 info: you may opt out with `RUSTUP_AUTO_INSTALL=0` or `rustup set auto-install disable`
     Updating git repository `https://github.com/starkware-libs/proving`
-    Finished `release` profile [optimized] target(s) in 1m 08s
+    Finished `release` profile [optimized] target(s) in 56.62s
 ok    every process answers on its metrics endpoint (producer-0=0 producer-1=0 tx-simulator=0 )
 ok    the chain reaches height 10 on every process (producer-0 height=10 producer-1 height=10 tx-simulator height=10 )
-ok    the second producer's API passes its health check and names the head (health check: HTTP 200; spq_getHead: {"jsonrpc":"2.0","id":1,"result":{"hash":"0x59b77aa9353cc9e2b9a35497925d662aaf52647bc872918ff6c4e7cb22967af7","height":"10","timestamp":"1798698518"}})
-ok    the miner's proofs were accepted for the chain's blocks, which pay its producer (miner: hashes 202104255 | proofs accepted 10 refused 0 failed 0 | polls failed 0, producer-0 own blocks=10)
-ok    the transaction simulator's payments are included in blocks (tx-simulator sent=39 confirmed=34)
-ok    the transaction simulator's delayed payments wait for their release (waiting: tx-simulator 7)
+ok    the second producer's API passes its health check and names the head (health check: HTTP 200; spq_getHead: {"jsonrpc":"2.0","id":1,"result":{"hash":"0x4d023a35dc32a33393c2c533d9dbc9b90227b9de4b4ba80c4cffd2b6a601c7cb","height":"10","timestamp":"1798786791"}})
+ok    the miner's proofs were accepted for the chain's blocks, which pay its producer (miner: hashes 126151334 | proofs accepted 10 refused 0 failed 0 | polls failed 0, producer-0 own blocks=10)
+ok    the transaction simulator's payments are included in blocks (tx-simulator sent=9 confirmed=7)
+ok    the transaction simulator's delayed payments wait for their release (waiting: tx-simulator 4)
 ok    the transaction simulator's recovery is pending, signed by the guardian, and its key not yet in force (account 0xd97c05a01436ab62e1eed0a397302e8ce1c7e40952dd6e762171934f199ab29f, recovery at nonce 1, nonce=2, pending triplet=1)
-ok    both producers are on the same head (producer-0 height=10 head=98644571796796, producer-1 height=10 head=98644571796796)
+ok    both producers are on the same head (producer-0 height=24 head=6697020756353, producer-1 height=24 head=6697020756353)
 ok    no signature or block was judged invalid (invalid signatures and blocks on the 3 processes with metrics: 0)
 PASS
