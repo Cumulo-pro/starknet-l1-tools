@@ -1,0 +1,92 @@
+{
+ "generated_at": "2027-01-02T11:52:21Z",
+ "upstream_commit": "e78db896ae405584b27a0a1001954be539976176",
+ "upstream_skipped": null,
+ "run": {
+  "duration_secs": 3600,
+  "block_interval_target_secs": 10
+ },
+ "network": {
+  "network_id": "SNL1_DEVNET",
+  "scheme": "SLH-DSA-SHA2-128s, SLH-BLAKE2s-128s, SLH-BLAKE2s-128f, SLH-DSA-SHA2-128f",
+  "genesis_hash": "0x890c366b88cd4e8d4e2cd04cfe2c2adeebc53e1c2ec082d88692b11c952e6688"
+ },
+ "chain": {
+  "height": 400,
+  "tip_hash": "0x781f465d6d4a7350a497572f35746ed2240903488282b8a824832ab4b2b163db",
+  "blocks_exported": 400,
+  "transactions": 1787,
+  "blocks_with_txs": 357,
+  "blocks_by_reward_address": {
+   "0x0000000000000000000000000000000000000000000000000000000000000002": 125,
+   "0x0000000000000000000000000000000000000000000000000000000000000001": 147,
+   "0x0000000000000000000000000000000000000000000000000000000000000003": 128
+  }
+ },
+ "block_interval_secs": {
+  "mean": 8.96,
+  "median": 7,
+  "p95": 26,
+  "max": 49
+ },
+ "mining": {
+  "miners": 3,
+  "seals_sent": 400,
+  "seals_stale": 0,
+  "stale_rate": 0.0,
+  "hashes": 50961456358,
+  "difficulty_hashes": 145198269
+ },
+ "payments": {
+  "sent": 1784,
+  "confirmed_now": 1770,
+  "mean_inclusion_secs": 10.13
+ },
+ "processes": {
+  "producer-0": {
+   "height": 400,
+   "tip_hash_prefix": 132075719847242,
+   "peers": 2,
+   "reorgs": 0,
+   "blocks_dropped": 0,
+   "reorg_max_depth": 0,
+   "own_blocks": 147,
+   "invalid_signatures": 0,
+   "invalid_blocks": 0
+  },
+  "producer-1": {
+   "height": 400,
+   "tip_hash_prefix": 132075719847242,
+   "peers": 2,
+   "reorgs": 0,
+   "blocks_dropped": 0,
+   "reorg_max_depth": 0,
+   "own_blocks": 125,
+   "invalid_signatures": 0,
+   "invalid_blocks": 0
+  },
+  "producer-2": {
+   "height": 400,
+   "tip_hash_prefix": 132075719847242,
+   "peers": 1,
+   "reorgs": 0,
+   "blocks_dropped": 0,
+   "reorg_max_depth": 0,
+   "own_blocks": 128,
+   "invalid_signatures": 0,
+   "invalid_blocks": 0
+  },
+  "tx-simulator": {
+   "height": 400,
+   "tip_hash_prefix": 132075719847242,
+   "peers": 1,
+   "reorgs": 0,
+   "blocks_dropped": 0,
+   "reorg_max_depth": 0,
+   "own_blocks": 0,
+   "invalid_signatures": 0,
+   "invalid_blocks": 0
+  }
+ },
+ "processes_at_top_agree": true
+}

@@ -1,5 +1,15 @@
 [
  {
+  "date": "2027-01-02",
+  "upstream_commit": "e78db896ae405584b27a0a1001954be539976176",
+  "height": 400,
+  "transactions": 1787,
+  "median_block_interval_secs": 7,
+  "stale_rate": 0.0,
+  "reorgs": 0,
+  "processes_at_top_agree": true
+ },
+ {
   "date": "2026-12-31",
   "upstream_commit": "169161dfacea6d30a9a818ad23e7c13b08efd479",
   "height": 383,
